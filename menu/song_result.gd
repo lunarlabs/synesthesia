@@ -90,3 +90,7 @@ func display(
 	await anim.animation_finished
 	%RestartButton.disabled = false
 	%ExitButton.disabled = false
+	if finish_type == FinishMode.FAILED:
+		%RestartButton.grab_focus()
+	else:
+		%ExitButton.grab_focus()

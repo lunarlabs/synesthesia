@@ -526,6 +526,8 @@ func _toggle_pause() -> void:
 	get_tree().paused = not get_tree().paused
 	pause_panel.visible = get_tree().paused
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if get_tree().paused else Input.MOUSE_MODE_HIDDEN
+	if pause_panel.visible:
+		btn_continue.grab_focus()
 
 func _on_continue_pressed() -> void:
 	_toggle_pause()
