@@ -124,19 +124,20 @@ func _process_job(job: Dictionary):
 			phrase_lengths[m] = 1
 		phrase_note_counts[m] = phrase_note_indices[m].size()
 		phrase_note_indices.sort()
-		var activation_length = job.track_reset
-		var target_measure = m + (phrase_lengths[m] - 1) + activation_length
-		for i in range(target_measure, m, -1):
-			if i < job.total_measures and job.suppressed_measure_mask[i]:
-				target_measure += 1
-				activation_length += 1
-		while target_measure < job.total_measures and job.suppressed_measure_mask[target_measure]:
-			target_measure += 1
-			activation_length += 1
+		var cursor: int = m + phrase_lengths[m]
+		var active_counted: int = 0
+
+		while cursor < job.total_measures and active_counted < job.track_reset:
+			if not job.suppressed_measure_mask[cursor]:
+				active_counted += 1
+			cursor += 1
+
+		var activation_length: int = cursor - (m + phrase_lengths[m])
+		var target_measure: int = cursor
 		phrase_activation_lengths[m] = min(activation_length, (job.total_measures - (m + phrase_lengths[m])))
 		if target_measure >= job.total_measures:
 			phrase_next_measures[m] = job.total_measures
-		elif measure_note_counts.keys().has(target_measure):
+		elif measure_note_counts.keys().has(target_measure) and not job.suppressed_measure_mask[target_measure]:
 			phrase_next_measures[m] = target_measure
 		else:
 			# Find the next available measure with notes after target_measure
