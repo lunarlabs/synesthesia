@@ -1,0 +1,6 @@
+Synesthesia Road
+A multi-track rhythm game player
+
+Notes:
+- Songs are stored in the user data folder. Use the included add-on (it will be in the top bar) to manage songs and import from .moggsong archives.
+- Do not use blender imports, export to glb.
