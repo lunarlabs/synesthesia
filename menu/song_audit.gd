@@ -1,6 +1,6 @@
 extends Control
 
-const PAK_QUERY = """SELECT "folder_id", "pak_name", "title"
+const PAK_QUERY = """SELECT "folder_id", "pak_name", "title", "sub_title"
 FROM "v_song_select"
 ORDER BY "pak_sort" COLLATE NOCASE ASC, "sort_key" COLLATE NOCASE ASC;"""
 const CATALOG_MENU = 0
@@ -37,7 +37,9 @@ func _rebuild_song_tree() -> void:
 			branch = tree.create_item(root)
 			branch.set_text(0, pak_name)
 		var song_item = tree.create_item(branch)
-		song_item.set_text(0, row["title"])
+		var full_name: String = "%s %s" % [row["title"], row["sub_title"]] if row["sub_title"]\
+			else row["title"]
+		song_item.set_text(0, full_name)
 		song_item.set_metadata(0, row["folder_id"])
 
 

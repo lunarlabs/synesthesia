@@ -73,6 +73,7 @@ var _closest_chunk_recycled := -1
 var show_phrase_highlights := true
 var _road_center: float
 var _jump_assist: bool
+var in_barrier_area: bool
 @onready var asp = $SongPlayer
 @onready var lbl_debug_info = $DebugInfo
 @onready var playhead = $Playhead
@@ -876,6 +877,7 @@ func _on_conductor_new_measure(measure: Variant) -> void:
 						%TargetPfx.emitting = true
 						energy_change(2) # Reward 2 energy at checkpoints for energy modifier 0
 			elif _barrier_threshold > 0 and measure == checkpoint_measure - 10: # Start of warning zone
+				in_barrier_area = true
 				%BarrierWarningContainer.show()
 				for i in tracks.size():
 					change_track_volume(i, -6.0)
@@ -925,8 +927,11 @@ func _process_barrier_crossing() -> void:
 		energy_change(2)
 		for track in tracks:
 			var t = track as SynRoadTrack
-			if t.last_activated_phrase_idx >= 0:
+			if t.activated_in_barrier:
 				t.restore_barrier_activation(t.last_activated_phrase_idx)
+			else:
+				t.play_pfx(t.phrase_start_measure)
+		in_barrier_area = false
 		_show_barrier_message("HUD_BARRIER_SUCCESS")
 		for i in tracks.size():
 			change_track_volume(i, -6.0)
@@ -942,6 +947,7 @@ func _process_barrier_crossing() -> void:
 		# FAILURE — energy penalty, tracks stay reset at C+2
 		print("Barrier failed (streak %d < %d)" % [streak, _barrier_threshold])
 		_apply_barrier_penalty()
+		in_barrier_area = false
 		_show_barrier_message("HUD_BARRIER_FAILED")
 
 func _apply_barrier_penalty() -> void:

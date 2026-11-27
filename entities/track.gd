@@ -42,6 +42,7 @@ var next_note_idx_per_lane: Array[int] = [0, 0, 0, ] # Track which note we're pr
 var next_note_idx := 0 # Track which note we're processing next in autoblast
 var _active_track := false
 var _pfx_tween: Tween
+var activated_in_barrier: bool
 var is_active: bool:
 	get: return _active_track
 
@@ -455,6 +456,7 @@ func _get_global_next_note_idx() -> int:
 
 func activate(phrase_idx: int):
 	print("  Track %d: Activating phrase at measure %d" % [track_index, track_data.phrase_starts[phrase_idx]])
+	activated_in_barrier = song_node.in_barrier_area
 	last_activated_phrase_idx = phrase_idx
 	var phrase_end_measure = track_data.phrase_starts[phrase_idx] + track_data.phrase_lengths[phrase_idx] - 1
 	reset_measure = track_data.phrase_next_measures[phrase_idx]
@@ -464,7 +466,7 @@ func activate(phrase_idx: int):
 		track_data.phrase_note_counts[phrase_idx],
 		phrase_end_measure
 	)
-	_play_pfx(reset_measure)
+	play_pfx(reset_measure)
 	if reset_measure < song_node.total_measures:
 		print("  Track %d: Reset measure is %d" % [track_index, reset_measure])
 	else:
@@ -481,7 +483,7 @@ func activate(phrase_idx: int):
 	phrase_notes_blasted = 0
 	_advance_phrase()
 
-func _play_pfx(end_measure: int):
+func play_pfx(end_measure: int):
 	if _pfx_tween:
 		_pfx_tween.kill()
 	var next_note: Array = [track_data.phrase_last_note_indices[last_activated_phrase_idx] + 1] # for pass-by-reference
@@ -518,7 +520,7 @@ func restore_barrier_activation(phrase_idx: int) -> void:
 	if original_next <= current_reset:
 		return # Nothing to extend
 	reset_measure = original_next
-	_play_pfx(reset_measure)
+	play_pfx(reset_measure)
 	# Extend activation: hide geometry and auto-blast notes from current_reset to original_next
 	for i in range(current_reset, original_next):
 		if i < measure_nodes.size() and measure_nodes[i]:
@@ -551,10 +553,18 @@ func _build_phrase_line():
 	if not is_active \
 		or current_phrase_index >= track_data.phrase_note_indices.size() \
 		or track_data.phrase_note_indices[current_phrase_index].size() < 2:
-			_phrase_line.mesh = null
+			if _phrase_line.mesh is ImmediateMesh:
+				_phrase_line.mesh.clear_surfaces()
+			else:
+				_phrase_line.mesh = null
 			return
 
-	var im = ImmediateMesh.new()
+	var im := _phrase_line.mesh as ImmediateMesh
+	if not im:
+		im = ImmediateMesh.new()
+		_phrase_line.mesh = im
+	im.clear_surfaces()
+
 	im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _phrase_line.material_override)
 
 	var note_indices = track_data.phrase_note_indices[current_phrase_index]
@@ -564,7 +574,6 @@ func _build_phrase_line():
 		im.surface_add_vertex(Vector3(pos.x, 0.00, pos.y))
 
 	im.surface_end()
-	_phrase_line.mesh = im
 
 class GameplayTrackData:
 	## A map of the notes on the track. The key is its beat, the value is its lane.

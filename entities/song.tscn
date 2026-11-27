@@ -19,6 +19,7 @@
 [ext_resource type="Shader" uid="uid://c6xf5ii8jqq85" path="res://assets/testshader.tres" id="15_bn0wb"]
 [ext_resource type="PackedScene" uid="uid://cua2en2u3p0ie" path="res://entities/scenery/finishTower.tscn" id="16_qk6wt"]
 [ext_resource type="Script" uid="uid://cvborx2dei68r" path="res://entities/managers/chunk_manager.gd" id="17_tgeyx"]
+[ext_resource type="AudioStream" uid="uid://burmf8ydq8du1" path="res://assets/cheering.wav" id="20_xubvx"]
 
 [sub_resource type="Gradient" id="Gradient_36g15"]
 interpolation_mode = 2
@@ -571,6 +572,18 @@ tracks/16/keys = {
 "update": 0,
 "values": [Vector2(1, 1)]
 }
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("%FinishAudio:playing")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
 
 [sub_resource type="Animation" id="Animation_0yoam"]
 length = 0.001
@@ -946,6 +959,18 @@ tracks/30/keys = {
 "update": 0,
 "values": [Color(1, 1, 1, 0)]
 }
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("%FinishAudio:playing")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
 
 [sub_resource type="Animation" id="Animation_o2o53"]
 resource_name = "SongClear"
@@ -1129,6 +1154,18 @@ tracks/14/keys = {
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [Vector2(1, 1)]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("%FinishAudio:playing")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
 }
 
 [sub_resource type="Animation" id="Animation_36g15"]
@@ -2089,6 +2126,12 @@ offset_right = 777.0
 offset_bottom = 16.0
 
 [node name="FinishTower" parent="." unique_id=32694067 instance=ExtResource("16_qk6wt")]
+
+[node name="FinishAudio" type="AudioStreamPlayer" parent="." unique_id=1485777627]
+unique_name_in_owner = true
+stream = ExtResource("20_xubvx")
+volume_db = -5.0
+bus = &"Interface"
 
 [connection signal="song_finished" from="." to="FinishTower" method="_on_song_song_finished"]
 [connection signal="timeout" from="HUD/FastSlowLabel/FastSlowTimer" to="." method="_hide_fast_slow_label"]
