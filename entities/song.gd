@@ -800,124 +800,143 @@ func get_track_volume(track_idx: int) -> float:
 	var channel := track_idx + 1
 	return stream.get_sync_stream_volume(channel)
 
-func _on_conductor_new_measure(measure: Variant) -> void:
+func _on_conductor_new_measure(measure: int) -> void:
 	%SongProgress.value = measure
 	if measure >= total_measures and !finished:
-		finished = true
-		%Conductor.vibration = false
-		%TargetPfx.emitting = true
-		for tgt in _targets:
-			tgt.hide()
-		var results := {
-			"score": score,
-			"max_streak": max_streak,
-			"phrases_completed": _phrases_completed,
-			"phrases_missed": _phrases_missed,
-			"streak_breaks": _streak_breaks,
-			"perfect": _miss_count == 0,
-		}
-		song_finished.emit(results)
-		manager_node.can_pause = false
-		if not manager_node.autoblast:
-			if _miss_count == 0:
-				%HUDAnimations.play("PerfectRun")
-			else:
-				%HUDAnimations.play("SongClear")
-		var tween = get_tree().create_tween()
-		tween.set_parallel(true)
-		tween.tween_property(camera_parent, "position:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%Camera, "position:y", 3.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%MPCamera, "position:y", 3.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%MPCamera, "fov", 75.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%MPCamera, "v_offset", 0., 2.).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		var stop_duration = seconds_per_beat * BEATS_PER_MEASURE * 2
-		# To match initial velocity (play speed) with a Quad EaseOut, Distance must be V0 * T / 2
-		# V0 = length/sec. T = 2 * measures_sec.
-		# D = (len/sec) * (2 * beats * sec) / 2 = len * beats = 1 measure length
-		var stop_distance = length_per_beat * BEATS_PER_MEASURE
-		tween.tween_property(%Camera, "position:z", %Camera.position.z - stop_distance, stop_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%Camera, "rotation_degrees:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%MPCamera, "position:z", %Camera.position.z - stop_distance, stop_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%MPCamera, "rotation_degrees:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tween.tween_property(%TargetPfx, "position:z", %TargetPfx.position.z - (2. * stop_distance), stop_duration).set_trans(Tween.TRANS_LINEAR)
-		tween.tween_property(instrument_container, "scale", Vector2.ZERO, 0.2)
-		for i in tracks.size():
-			asp.stream.set_sync_stream_volume(i + 1, -6.0)
-		playhead.position.z = - (BEATS_PER_MEASURE * length_per_beat) * total_measures
-		var _phrase_capture_accuracy = float(_phrases_completed * 100) / (_phrases_completed + _phrases_missed)
-		print("Song finished!")
+		_finish_song()
 	elif not finished:
-		if _cached_active_track_node:
-			_phrase_started_this_measure = _cached_active_track_node.blasting_phrase or _inactive_safeguard_measure >= measure
-		_latest_first_note_this_measure = _get_latest_first_note_time(measure)
-		if measure < manager_node.measure_in_chunks.size():
-			var current_chunk = manager_node.measure_in_chunks[measure]
-			var target_ahead = current_chunk + CHUNK_LOAD_RANGE_FORWARD
-			if _furthest_chunk_loaded < target_ahead and target_ahead < manager_node.chunk_count:
-				for ci in range(_furthest_chunk_loaded + 1, target_ahead + 1):
-					if ci < manager_node.chunk_count:
-						%ChunkManager.enqueue_request(ci)
-				_furthest_chunk_loaded = target_ahead
-			var target_behind = current_chunk - CHUNK_UNLOAD_RANGE_BEHIND
-			if target_behind >= 0 and _closest_chunk_recycled < target_behind:
-				for ci in range(_closest_chunk_recycled, target_behind):
-					%ChunkManager.enqueue_recycle(ci)
-				_closest_chunk_recycled = target_behind
+		_update_measure_phrase_state(measure)
+		_update_chunk_streaming(measure)
 		_update_closest_track_marker_cache()
 		_update_playable_cache()
-		if _next_checkpoint < manager_node.checkpoint_measures.size():
-			var checkpoint_measure = manager_node.checkpoint_measures[_next_checkpoint]
-			if measure == checkpoint_measure:
-				print("Reached checkpoint at measure %d" % checkpoint_measure)
-				_next_checkpoint += 1
-				if _barrier_threshold > 0:
-					_process_barrier_crossing()
-				elif manager_node.checkpoint_modifier == 0:
-					if manager_node.energy_modifier in [0, 1]:
-						%TargetPfx.emitting = true
-						energy_change(2) # Reward 2 energy at checkpoints for energy modifier 0
-			elif _barrier_threshold > 0 and measure == checkpoint_measure - 10: # Start of warning zone
-				in_barrier_area = true
-				%BarrierWarningContainer.show()
-				for i in tracks.size():
-					change_track_volume(i, -6.0)
-		if manager_node.energy_modifier == 1 and (manager_node.suppressed_measure_mask[measure] == false):
-			var any_unactivated = false
-			for track in tracks:
-				if (track as SynRoadTrack).current_measure_is_unactivated():
-					any_unactivated = true
-					break
-			if any_unactivated:
-				if energy == 0 and tracks[active_track].blasting_phrase == false:
-					fail_song()
-					return
-				else:
-					energy_change(-1)
-		if lead_in_measures > 0:
-			count_in.position.z = - (BEATS_PER_MEASURE * length_per_beat) * (%Conductor.current_measure + 1)
-			count_in.text = str(lead_in_measures)
-			if lead_in_measures == 2:
-				if manager_node.load_screen:
-					manager_node.load_screen.queue_free()
-				var tween = create_tween()
-				if manager_node.autoblast:
-					_switch_active_track(_select_initial_track_for_autoblast())
-				tween.tween_property(instrument_container, "scale", Vector2.ONE, 0.2)
-				%TargetPfx.emitting = true
-				for tgt in _targets:
-					tgt.show()
-			lead_in_measures -= 1
-		elif lead_in_measures == 0:
-			lead_in_measures = -1
-			if _barrier_threshold > 0:
-				_process_barrier_crossing() # Start gate barrier (always fails, streak = 0)
-						
-		if lead_in_measures < 1:
-			# Cache active track node reference for this frame
-			_cached_active_track_node = tracks[active_track] as SynRoadTrack
-			
+		_process_measure_checkpoint(measure)
+		if _process_measure_energy_drain(measure):
+			return
+		_process_lead_in_measure(measure)
+		_refresh_active_track_cache()
 
 	#lblDebugInfo.text = debug_info()
+
+func _finish_song() -> void:
+	finished = true
+	%Conductor.vibration = false
+	%TargetPfx.emitting = true
+	for tgt in _targets:
+		tgt.hide()
+	var results := {
+		"score": score,
+		"max_streak": max_streak,
+		"phrases_completed": _phrases_completed,
+		"phrases_missed": _phrases_missed,
+		"streak_breaks": _streak_breaks,
+		"perfect": _miss_count == 0,
+	}
+	song_finished.emit(results)
+	manager_node.can_pause = false
+	if not manager_node.autoblast:
+		if _miss_count == 0:
+			%HUDAnimations.play("PerfectRun")
+		else:
+			%HUDAnimations.play("SongClear")
+	var tween = get_tree().create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(camera_parent, "position:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%Camera, "position:y", 3.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%MPCamera, "position:y", 3.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%MPCamera, "fov", 75.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%MPCamera, "v_offset", 0., 2.).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var stop_duration = seconds_per_beat * BEATS_PER_MEASURE * 2
+	var stop_distance = length_per_beat * BEATS_PER_MEASURE
+	tween.tween_property(%Camera, "position:z", %Camera.position.z - stop_distance, stop_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%Camera, "rotation_degrees:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%MPCamera, "position:z", %Camera.position.z - stop_distance, stop_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%MPCamera, "rotation_degrees:x", 0.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(%TargetPfx, "position:z", %TargetPfx.position.z - (2. * stop_distance), stop_duration).set_trans(Tween.TRANS_LINEAR)
+	tween.tween_property(instrument_container, "scale", Vector2.ZERO, 0.2)
+	for i in tracks.size():
+		asp.stream.set_sync_stream_volume(i + 1, -6.0)
+	playhead.position.z = - (BEATS_PER_MEASURE * length_per_beat) * total_measures
+	var _phrase_capture_accuracy = float(_phrases_completed * 100) / (_phrases_completed + _phrases_missed)
+	print("Song finished!")
+
+func _update_measure_phrase_state(measure: int) -> void:
+	if _cached_active_track_node:
+		_phrase_started_this_measure = _cached_active_track_node.blasting_phrase or _inactive_safeguard_measure >= measure
+	_latest_first_note_this_measure = _get_latest_first_note_time(measure)
+
+func _update_chunk_streaming(measure: int) -> void:
+	if measure >= manager_node.measure_in_chunks.size():
+		return
+	var current_chunk = manager_node.measure_in_chunks[measure]
+	var target_ahead = current_chunk + CHUNK_LOAD_RANGE_FORWARD
+	if _furthest_chunk_loaded < target_ahead and target_ahead < manager_node.chunk_count:
+		for ci in range(_furthest_chunk_loaded + 1, target_ahead + 1):
+			if ci < manager_node.chunk_count:
+				%ChunkManager.enqueue_request(ci)
+		_furthest_chunk_loaded = target_ahead
+	var target_behind = current_chunk - CHUNK_UNLOAD_RANGE_BEHIND
+	if target_behind >= 0 and _closest_chunk_recycled < target_behind:
+		for ci in range(_closest_chunk_recycled, target_behind):
+			%ChunkManager.enqueue_recycle(ci)
+		_closest_chunk_recycled = target_behind
+
+func _process_measure_checkpoint(measure: int) -> void:
+	if _next_checkpoint >= manager_node.checkpoint_measures.size():
+		return
+	var checkpoint_measure = manager_node.checkpoint_measures[_next_checkpoint]
+	if measure == checkpoint_measure:
+		print("Reached checkpoint at measure %d" % checkpoint_measure)
+		_next_checkpoint += 1
+		if _barrier_threshold > 0:
+			_process_barrier_crossing()
+		elif manager_node.checkpoint_modifier == 0:
+			if manager_node.energy_modifier in [0, 1]:
+				%TargetPfx.emitting = true
+				energy_change(2)
+	elif _barrier_threshold > 0 and measure == checkpoint_measure - 10:
+		in_barrier_area = true
+		%BarrierWarningContainer.show()
+		for i in tracks.size():
+			change_track_volume(i, -6.0)
+
+func _process_measure_energy_drain(measure: int) -> bool:
+	if manager_node.energy_modifier != 1 or manager_node.suppressed_measure_mask[measure]:
+		return false
+	var any_unactivated = false
+	for track in tracks:
+		if (track as SynRoadTrack).current_measure_is_unactivated():
+			any_unactivated = true
+			break
+	if any_unactivated:
+		if energy == 0 and tracks[active_track].blasting_phrase == false:
+			fail_song()
+			return true
+		energy_change(-1)
+	return false
+
+func _process_lead_in_measure(measure: int) -> void:
+	if lead_in_measures > 0:
+		count_in.position.z = - (BEATS_PER_MEASURE * length_per_beat) * (measure + 1)
+		count_in.text = str(lead_in_measures)
+		if lead_in_measures == 2:
+			if manager_node.load_screen:
+				manager_node.load_screen.queue_free()
+			var tween = create_tween()
+			if manager_node.autoblast:
+				_switch_active_track(_select_initial_track_for_autoblast())
+			tween.tween_property(instrument_container, "scale", Vector2.ONE, 0.2)
+			%TargetPfx.emitting = true
+			for tgt in _targets:
+				tgt.show()
+		lead_in_measures -= 1
+	elif lead_in_measures == 0:
+		lead_in_measures = -1
+		if _barrier_threshold > 0:
+			_process_barrier_crossing()
+
+func _refresh_active_track_cache() -> void:
+	if lead_in_measures < 1:
+		_cached_active_track_node = tracks[active_track] as SynRoadTrack
 
 func _process_barrier_crossing() -> void:
 	if streak >= _barrier_threshold:
