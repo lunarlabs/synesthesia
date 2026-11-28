@@ -50,6 +50,10 @@ movie_writer/movie_file="D:/streamarchive/synroad/synroadtest.avi"
 
 enabled=PackedStringArray("res://addons/debug_menu/plugin.cfg", "res://addons/godot-sqlite/plugin.cfg", "res://addons/godot_midi/plugin.cfg", "res://addons/moggsong_to_synroad/plugin.cfg")
 
+[filesystem]
+
+import/blender/enabled=false
+
 [gui]
 
 theme/custom="uid://cm4v2e2f0im5p"
@@ -129,7 +133,7 @@ pause={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://gen/interface.en.translation")
+locale/translations=PackedStringArray("res://gen/interface.en.translation", "res://gen/interface.es.translation", "res://gen/interface.fr.translation")
 
 [layer_names]
 
