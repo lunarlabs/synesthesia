@@ -133,7 +133,8 @@ pause={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://gen/interface.en.translation", "res://gen/interface.es.translation", "res://gen/interface.fr.translation")
+locale/translations=PackedStringArray("res://gen/interface.en.translation")
+locale/locale_filter_mode=0
 
 [layer_names]
 
