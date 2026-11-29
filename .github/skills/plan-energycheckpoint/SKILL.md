@@ -1,3 +1,8 @@
+---
+name: plan-energycheckpoint
+description: plan-energyCheckpoint
+disable-model-invocation: true
+---
 # Energy and Checkpoint System Plan
 
 ## Energy System

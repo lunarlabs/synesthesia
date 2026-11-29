@@ -1,3 +1,8 @@
+---
+name: plan-autoblastmodifier
+description: plan-autoblastModifier
+disable-model-invocation: true
+---
 # Plan: Autoblast Modifier Implementation
 
 This plan adds an autoplay/demo mode using the existing `autoblast` export variable in `song.gd`. The system will automatically switch to tracks with upcoming phrases (max 3 measures lookahead) and play notes with strict timing precision.

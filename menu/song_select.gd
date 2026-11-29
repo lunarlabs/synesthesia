@@ -446,6 +446,8 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 	SessionManager.write_modifiers()
 
 	# TODO: call transition handler here so there's no loading lag
+	Transition.stop_menu_music()
+	Transition.get_node("TransitionStinger").play()
 
 	# Load the song
 	time_start = Time.get_ticks_usec()
@@ -453,7 +455,6 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 	time_end = Time.get_ticks_usec()
 	print("add child: %d microseconds" % (time_end - time_start))
 	get_tree().current_scene = manager
-	Transition.stop_menu_music()
 	queue_free()
 
 

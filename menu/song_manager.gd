@@ -120,6 +120,7 @@ var catalog_entry: Dictionary = {}
 var song_data: SongData
 var song_instance: SynRoadSong
 var load_screen: ColorRect
+var decide_sting: AudioStreamPlayer
 var preprocessor: SynRoadTrackPreprocessor
 var waiting_for_task: bool = false
 var task = null
@@ -152,8 +153,8 @@ var miss_window: float
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	load_screen = LOAD_SCENE.instantiate()
-	add_child.call_deferred(load_screen)
+	decide_sting = Transition.get_node("TransitionStinger")
+	load_screen = $LoadScreen
 	if song_file == "":
 		# Were we passed a catalog entry directly?
 		if catalog_entry.has("folder_id"):
@@ -230,6 +231,8 @@ func _process(delta: float) -> void:
 			load_screen.color = Color(1, 1, 1, 0)
 			waiting_for_task = false
 			await song_instance.song_prepared
+			if decide_sting.playing:
+				await decide_sting.finished
 			song_instance.start_song()
 			if not get_window().has_focus():
 				_toggle_pause()

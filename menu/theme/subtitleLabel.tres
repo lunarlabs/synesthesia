@@ -4,6 +4,6 @@
 
 [resource]
 font = ExtResource("1_onbqj")
-font_size = 37
+font_size = 50
 outline_size = 10
 outline_color = Color(0, 0, 0, 1)

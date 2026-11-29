@@ -11,7 +11,6 @@ checkpoint_modifier = 1
 
 [node name="LoadScreen" parent="." unique_id=1381759080 instance=ExtResource("2_tr38k")]
 process_mode = 3
-visible = false
 
 [node name="PausePanel" type="PanelContainer" parent="." unique_id=245645394]
 process_mode = 3
@@ -36,17 +35,17 @@ layout_mode = 2
 [node name="ContinueButton" type="Button" parent="PausePanel/VBoxContainer" unique_id=1331065599]
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
-text = "Continue"
+text = "MENU_CONTINUE"
 
 [node name="RestartButton" type="Button" parent="PausePanel/VBoxContainer" unique_id=1427051969]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "Restart"
+text = "MENU_RESTART_SONG_SHORT"
 
 [node name="QuitButton" type="Button" parent="PausePanel/VBoxContainer" unique_id=1949463379]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "Exit to Song Select"
+text = "MENU_EXIT_TO_SONG_SELECT"
 
 [node name="SongResult" parent="." unique_id=1413825687 instance=ExtResource("4_hvuvw")]
 visible = false
