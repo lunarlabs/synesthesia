@@ -181,7 +181,7 @@ func _process_job(job: Dictionary):
 			# B. Phrases IN the streak zone (streak_start to C-1): cap at reset_at, cache original
 			elif m >= bz_streak_start and m < cp:
 				if phrase_next_measures.has(m):
-					barrier_cached[m] = phrase_next_measures[m]
+					barrier_cached[m] = phrase_next_measures[m] - 2
 					phrase_next_measures[m] = bz_reset_at
 	
 	# Convert barrier_cached (keyed by measure) to be keyed by phrase index

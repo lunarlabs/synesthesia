@@ -23,6 +23,7 @@ const GAME_ROTATION := Vector3(-27.5, 0.0, 0.0)
 const MAX_COMBO_MULTIPLIER := 4
 const CHUNK_LOAD_RANGE_FORWARD = 5
 const CHUNK_UNLOAD_RANGE_BEHIND = 2
+const TRACK_COUNT_TEMP := 6
 
 var energy: int = MAX_ENERGY
 var manager_node: SynRoadSongManager
@@ -120,7 +121,7 @@ func _ready():
 	_jump_assist = manager_node.jump_assist
 	_playhead_speed = - (length_per_beat / seconds_per_beat)
 	_targets = [%TargetLeft, %TargetCenter, %TargetRight]
-	_track_marker_measures.resize(6) # Initialize cache for 6 instrument tracks
+	_track_marker_measures.resize(TRACK_COUNT_TEMP) # Initialize cache for 6 instrument tracks
 	for i in manager_node.track_data.size():
 		print("instantiating track %d" % i)
 		var newTrack = TRACK_SCENE.instantiate() as SynRoadTrack
@@ -137,6 +138,7 @@ func _ready():
 		newTrack.active_phrase_missed.connect(_on_active_phrase_missed)
 		newTrack.note_hit.connect(_on_note_hit)
 		add_child(newTrack)
+		# stupid hack because I'm doing this on the main thread behind the black
 		%ChunkManager.chunk_generation_worker(i, 0)
 	await get_tree().process_frame
 	print("tracks added")

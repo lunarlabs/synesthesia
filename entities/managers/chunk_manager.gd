@@ -15,6 +15,14 @@ var _z_scale: float
 var _measure_positions: PackedFloat32Array
 var _suppressed_measures: Array[bool]
 var job_queue: Array = []
+var pool_sizes: Dictionary:
+	get:
+		return {
+			"measures": _measure_pool.get_stack_count(),
+			"notes": _note_pool.get_stack_count(),
+		}
+var request_count: int
+var recycle_count: int
 
 enum {REQUEST_CHUNK, RECYCLE_CHUNK}
 
@@ -53,6 +61,12 @@ func _thread_func():
 				_recycle_chunk(job.chunk_idx)
 		else:
 			_mutex.unlock()
+
+func _get_waiting_job_count() -> int:
+	_mutex.lock()
+	var result = job_queue.size()
+	_mutex.unlock()
+	return result
 
 func _generate_chunk(chunk_idx: int):
 	var track_count = _song_node.tracks.size()
@@ -144,6 +158,7 @@ func _recycle_chunk_deferred(chunk_idx: int):
 		chunk.queue_free()
 
 func enqueue_request(chunk_idx: int):
+	request_count += 1
 	_mutex.lock()
 	job_queue.append({
 		type = REQUEST_CHUNK,
@@ -153,6 +168,7 @@ func enqueue_request(chunk_idx: int):
 	_semaphore.post()
 
 func enqueue_recycle(chunk_idx: int):
+	recycle_count += 1
 	_mutex.lock()
 	job_queue.append({
 		type = RECYCLE_CHUNK,

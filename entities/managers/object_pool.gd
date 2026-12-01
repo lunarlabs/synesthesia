@@ -33,3 +33,9 @@ func clear():
 	for item in items_to_free:
 		if is_instance_valid(item):
 			item.queue_free()
+
+func get_stack_count() -> int:
+	_mutex.lock()
+	var result: int = _stack.size()
+	_mutex.unlock()
+	return result

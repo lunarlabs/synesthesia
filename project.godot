@@ -22,7 +22,6 @@ buses/default_bus_layout="uid://dgtf2ermp4iqc"
 [autoload]
 
 SongCatalog="*res://menu/song_catalog.gd"
-ChunkManager="res://entities/chunk_manager.gd"
 DebugMenu="*uid://cggqb75a8w8r"
 SessionManager="*res://entities/managers/session_manager.gd"
 VizManager="*uid://dq61i85kle6gq"
@@ -134,7 +133,6 @@ pause={
 [internationalization]
 
 locale/translations=PackedStringArray("res://gen/interface.en.translation")
-locale/locale_filter_mode=0
 
 [layer_names]
 
