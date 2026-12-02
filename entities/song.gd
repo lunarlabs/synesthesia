@@ -24,6 +24,8 @@ const MAX_COMBO_MULTIPLIER := 4
 const CHUNK_LOAD_RANGE_FORWARD = 5
 const CHUNK_UNLOAD_RANGE_BEHIND = 2
 const TRACK_COUNT_TEMP := 6
+const TARGET_MOVE_TIME := 0.15
+const CAMERA_MOVE_TIME := 0.25
 
 var energy: int = MAX_ENERGY
 var manager_node: SynRoadSongManager
@@ -572,8 +574,8 @@ func _switch_active_track(new_active_track: int, use_tween: bool = true):
 		_track_transition_tween = get_tree().create_tween()
 		_track_transition_tween.set_parallel(true)
 #		print("Tweening camera.position.x to %f (active_track=%d, playhead.x=%f)" % [new_x_pos, active_track, playhead.position.x])
-		_track_transition_tween.tween_property(current_track, "position:x", new_x_pos, 0.1).set_trans(Tween.TRANS_QUAD)
-		_track_transition_tween.tween_property(camera_parent, "position:x", new_x_pos, 0.15).set_trans(Tween.TRANS_SINE)
+		_track_transition_tween.tween_property(current_track, "position:x", new_x_pos, TARGET_MOVE_TIME).set_trans(Tween.TRANS_QUAD)
+		_track_transition_tween.tween_property(camera_parent, "position:x", new_x_pos, CAMERA_MOVE_TIME).set_trans(Tween.TRANS_SINE)
 	else:
 #		print("Setting camera.position.x to %f (active_track=%d, playhead.x=%f)" % [new_x_pos, active_track, playhead.position.x])
 		current_track.position.x = new_x_pos
