@@ -620,7 +620,7 @@ func make_zip(path: String) -> Error:
 	# if err != OK:
 	# 	writer.close()
 	# 	return err
-	var song_res_filename = resource_path.get_file().get_basename() + ".json"
+	var song_res_filename = "song.json"
 	var json_string = JSON.stringify(json_dict)
 	err = writer.start_file(song_res_filename)
 	if err != OK:
@@ -667,12 +667,7 @@ static func import_zip(path: String) -> Error:
 			dir.make_dir_recursive(file_path)
 			continue
 
-		if file_path.get_extension().to_lower() == "json":
-			if song:
-				push_warning("A manifest was already read, skipping.")
-				continue
-			elif file_path.get_file().get_basename() != song_name:
-				push_warning("Manifest file name doesn't match zip file name (zip renamed?)")
+		if file_path == "song.json":
 			var json_string := reader.read_file(file_path).get_string_from_utf8()
 			var parsed = JSON.parse_string(json_string)
 			if typeof(parsed) != TYPE_DICTIONARY:
