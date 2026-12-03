@@ -13,20 +13,18 @@ static var _err = OK
 @export var pak_songs: Array[SongData]
 @export var pak_courses: Array[SynRoadCourse]
 
-var manifest: Dictionary = {
-    "name": pak_name,
-    "songs": [],
-    "courses": [],
-}
 
 func export_pak(path: String):
     var writer = ZIPPacker.new()
     var err = writer.open(path)
     if err != OK:
         return err
-    writer.start_file("name.txt")
-    writer.write_file(pak_name.to_utf8_buffer())
-    writer.close_file()
+
+    var manifest: Dictionary = {
+        "name": pak_name,
+        "songs": [],
+        "courses": [],
+    }
     if FileAccess.file_exists(pak_banner_image):
         manifest["banner"] = "banner.png"
         writer.start_file("banner.png")
@@ -52,7 +50,7 @@ func export_pak(path: String):
             return err
         err = writer.start_file("songs".path_join(song_dir + ".zip"))
         if err != OK:
-            push_error("Could not start song zip file for %s: %s" % [song_dir, err])
+            push_error("Could not start song zip entry for %s: %s" % [song_dir, err])
             writer.close_file()
             writer.close()
             return err
@@ -98,6 +96,27 @@ func export_pak(path: String):
     return err
 
 static func import_pak(path: String) -> SynRoadSongPak:
-    push_error("import_pak: Not implemented yet")
-    _err = ERR_UNAVAILABLE
-    return null
+    const pak_directory = "user://song_paks/"
+    const manifest_filename = "manifest.json"
+    var result: SynRoadSongPak = SynRoadSongPak.new()
+    var folder_name = ""
+    
+    var reader = ZIPReader.new()
+    _err = reader.open(path)
+    if _err != OK:
+        return null
+    
+    var json_string = reader.read_file(manifest_filename).get_string_from_utf8()
+    var parsed = JSON.parse_string(json_string)
+    if typeof(parsed) != TYPE_DICTIONARY:
+        push_error("Invalid manifest!")
+        _err = reader.close()
+        if _err == OK:
+            _err = ERR_PARSE_ERROR
+        return null
+    var data = parsed as Dictionary
+    result.pak_name = data.get("name", "Unnamed Pack")
+    folder_name = result.pak_name.validate_filename()
+
+
+    return result
