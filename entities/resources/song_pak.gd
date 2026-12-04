@@ -15,8 +15,16 @@ static var _err = OK
 
 
 func export_pak(path: String):
+
+    if pak_name.is_empty():
+        push_error("Cannot export a pak with no name.")
+        return ERR_CANT_CREATE
+    if pak_songs.is_empty():
+        push_error("Cannot export an empty pak.")
+        return ERR_CANT_CREATE
+
     var writer = ZIPPacker.new()
-    var err = writer.open(path)
+    var err: Error = writer.open(path)
     if err != OK:
         return err
 
@@ -97,9 +105,9 @@ func export_pak(path: String):
 
 static func import_pak(path: String) -> SynRoadSongPak:
     const pak_directory = "user://song_paks/"
+    const song_directory = "user://song/"
     const manifest_filename = "manifest.json"
     var result: SynRoadSongPak = SynRoadSongPak.new()
-    var folder_name = ""
     
     var reader = ZIPReader.new()
     _err = reader.open(path)
@@ -115,8 +123,17 @@ static func import_pak(path: String) -> SynRoadSongPak:
             _err = ERR_PARSE_ERROR
         return null
     var data = parsed as Dictionary
-    result.pak_name = data.get("name", "Unnamed Pack")
-    folder_name = result.pak_name.validate_filename()
+    result.pak_name = data.get("name", "") as String
+    if result.pak_name.is_empty():
+        push_error("Pak has no name!")
+        _err = reader.close()
+        if _err == OK:
+            _err = ERR_INVALID_DATA
+        return null
+    var folder_name = result.pak_name.validate_filename()
+    var folder_path = pak_directory.path_join(folder_name)
+    DirAccess.make_dir_absolute(folder_path)
+
 
 
     return result

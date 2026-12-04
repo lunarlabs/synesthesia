@@ -23,6 +23,7 @@ const INSTRUMENT_NAMES = [
 
 var _midi_data: MidiResource
 var _cached_midi_track_names: Array[String] = []
+static var _s_err: Error = OK
 
 ##Path to the MIDI file for this song
 @export_file("*.mid") var midi_file:
@@ -382,8 +383,6 @@ func get_cover_art_image() -> Image:
 
 func make_zip(path: String) -> Error:
 	ResourceSaver.save(self)
-	#var res_copy: SongData = duplicate_deep()
-	#var temp_dir_path := OS.get_temp_dir().path_join("sr-song-temp.tres")
 
 	if not FileAccess.file_exists(midi_file):
 		push_error("Required midi file missing")
@@ -392,8 +391,6 @@ func make_zip(path: String) -> Error:
 		push_error("Required audio file missing")
 		return ERR_FILE_NOT_FOUND
 
-	# it'll be much easier to work on this with external tools if we use
-	# something standard like JSON instead of .tres files
 	var json_dict: Dictionary = {
 		&"title": title,
 		&"sub_title": sub_title,
@@ -408,332 +405,265 @@ func make_zip(path: String) -> Error:
 		&"bpm_fix": bpm_fix,
 		&"fixed_bpm": fixed_bpm,
 		&"midi_filename": midi_file.get_file(),
-		&"click_track": click_track.get_file(),
+		&"click_track_filename": click_track.get_file(),
 		&"tracks": [],
 	}
 
 	var writer := ZIPPacker.new()
-	var err = writer.open(path)
+	var err := writer.open(path)
 	if err != OK:
 		return err
 
-	var midi_filename = midi_file.get_file()
-	err = writer.start_file(midi_filename)
+	err = _pack_file(writer, midi_file.get_file(), midi_file)
 	if err != OK:
 		writer.close()
 		return err
-	var mf = FileAccess.open(midi_file, FileAccess.READ)
-	if not mf:
-		err = FileAccess.get_open_error()
-		writer.close_file()
-		writer.close()
-		return err
-	var midi_bytes = mf.get_buffer(mf.get_length())
-	if mf.get_error() != OK:
-		writer.close_file()
-		writer.close()
-		mf.close()
-		return mf.get_error()
-	mf.close()
-	err = writer.write_file(midi_bytes)
-	if err != OK:
-		writer.close_file()
-		writer.close()
-		return err
-	err = writer.close_file()
-	if err != OK:
-		writer.close()
-		return err
-	#res_copy.midi_file = midi_filename
 
-	var click_track_filename = click_track.get_file()
-	err = writer.start_file(click_track_filename)
+	err = _pack_file(writer, click_track.get_file(), click_track)
 	if err != OK:
 		writer.close()
 		return err
-	var click_track_file = FileAccess.open(click_track, FileAccess.READ)
-	if not click_track_file:
-		err = FileAccess.get_open_error()
-		writer.close_file()
-		writer.close()
-		return err
-	var click_track_bytes = click_track_file.get_buffer(click_track_file.get_length())
-	if click_track_file.get_error() != OK:
-		writer.close_file()
-		writer.close()
-		click_track_file.close()
-		return click_track_file.get_error()
-	click_track_file.close()
-	err = writer.write_file(click_track_bytes)
-	if err != OK:
-		writer.close_file()
-		writer.close()
-		return err
-	err = writer.close_file()
-	if err != OK:
-		writer.close()
-		return err
-	#res_copy.click_track = click_track_filename
 
 	if FileAccess.file_exists(preview_audio):
-		var preview_filename = preview_audio.get_file()
+		var preview_filename := preview_audio.get_file()
 		json_dict[&"preview_filename"] = preview_filename
-		err = writer.start_file(preview_filename)
+		err = _pack_file(writer, preview_filename, preview_audio)
 		if err != OK:
 			writer.close()
 			return err
-		var preview_audio_file = FileAccess.open(preview_audio, FileAccess.READ)
-		if not preview_audio_file:
-			err = FileAccess.get_open_error()
-			writer.close_file()
-			writer.close()
-			return err
-		var preview_audio_bytes = preview_audio_file.get_buffer(preview_audio_file.get_length())
-		if preview_audio_file.get_error() != OK:
-			writer.close_file()
-			writer.close()
-			preview_audio_file.close()
-			return preview_audio_file.get_error()
-		preview_audio_file.close()
-		err = writer.write_file(preview_audio_bytes)
-		if err != OK:
-			writer.close_file()
-			writer.close()
-			return err
-		err = writer.close_file()
-		if err != OK:
-			writer.close()
-			return err
-		#res_copy.preview_audio = preview_filename
-	#else:
-		#res_copy.preview_audio = ""
 
 	if FileAccess.file_exists(selection_audio):
-		var selection_filename = selection_audio.get_file()
+		var selection_filename := selection_audio.get_file()
 		json_dict[&"selection_filename"] = selection_filename
-		err = writer.start_file(selection_filename)
+		err = _pack_file(writer, selection_filename, selection_audio)
 		if err != OK:
 			writer.close()
 			return err
-		var selection_audio_file = FileAccess.open(selection_audio, FileAccess.READ)
-		if not selection_audio_file:
-			err = FileAccess.get_open_error()
-			writer.close_file()
-			writer.close()
-			return err
-		var selection_audio_bytes = selection_audio_file.get_buffer(selection_audio_file.get_length())
-		if selection_audio_file.get_error() != OK:
-			writer.close_file()
-			writer.close()
-			selection_audio_file.close()
-			return selection_audio_file.get_error()
-		selection_audio_file.close()
-		err = writer.write_file(selection_audio_bytes)
-		if err != OK:
-			writer.close_file()
-			writer.close()
-			return err
-		err = writer.close_file()
-		if err != OK:
-			writer.close()
-			return err
-		#res_copy.selection_audio = selection_filename
-	#else:
-		#res_copy.selection_audio = ""
 
 	if FileAccess.file_exists(cover_art):
-		var cover_filename = cover_art.get_file()
+		var cover_filename := cover_art.get_file()
 		json_dict[&"cover_filename"] = cover_filename
-		err = writer.start_file(cover_filename)
+		err = _pack_file(writer, cover_filename, cover_art)
 		if err != OK:
 			writer.close()
 			return err
-		var cover_art_file = FileAccess.open(cover_art, FileAccess.READ)
-		if not cover_art_file:
-			err = FileAccess.get_open_error()
-			writer.close_file()
-			writer.close()
-			return err
-		var cover_art_bytes = cover_art_file.get_buffer(cover_art_file.get_length())
-		if cover_art_file.get_error() != OK:
-			writer.close_file()
-			writer.close()
-			cover_art_file.close()
-			return cover_art_file.get_error()
-		cover_art_file.close()
-		err = writer.write_file(cover_art_bytes)
-		if err != OK:
-			writer.close_file()
-			writer.close()
-			return err
-		err = writer.close_file()
-		if err != OK:
-			writer.close()
-			return err
-		#res_copy.cover_art = cover_filename
-	#else:
-		#res_copy.cover_art = ""
 
 	for i in range(tracks.size()):
 		var track: SongTrackData = tracks[i]
-		var track_dict: Dictionary = {
-			&"midi_track_name": track.midi_track_name,
-			&"instrument": INSTRUMENT_NAMES[track.instrument],
-			&"inactive_db": track.inactive_volume,
-		}
 		if not FileAccess.file_exists(track.audio_file):
 			push_error("Required track audio file missing: %s" % track.audio_file)
 			writer.close()
 			return ERR_FILE_NOT_FOUND
-		var track_audio_filename = track.audio_file.get_file()
-		track_dict[&"audio_file"] = track_audio_filename
+
+		var track_audio_filename := track.audio_file.get_file()
+		var track_dict: Dictionary = {
+			&"midi_track_name": track.midi_track_name,
+			&"instrument": INSTRUMENT_NAMES[track.instrument],
+			&"inactive_db": track.inactive_volume,
+			&"audio_file": track_audio_filename,
+		}
 		json_dict[&"tracks"].append(track_dict)
-		err = writer.start_file(track_audio_filename)
-		if err != OK:
-			writer.close()
-			return err
-		var track_audio_file = FileAccess.open(track.audio_file, FileAccess.READ)
-		if not track_audio_file:
-			err = FileAccess.get_open_error()
-			writer.close_file()
-			writer.close()
-			return err
-		var track_audio_bytes = track_audio_file.get_buffer(track_audio_file.get_length())
-		if track_audio_file.get_error() != OK:
-			writer.close_file()
-			writer.close()
-			track_audio_file.close()
-			return track_audio_file.get_error()
-		track_audio_file.close()
-		err = writer.write_file(track_audio_bytes)
-		if err != OK:
-			writer.close_file()
-			writer.close()
-			return err
-		err = writer.close_file()
-		if err != OK:
-			writer.close()
-			return err
-		#track.audio_file = track_audio_filename
 
-	# err = ResourceSaver.save(res_copy, temp_dir_path)
-	# if err != OK:
-	# 	writer.close()
-	# 	return err
-	var song_res_filename = "song.json"
-	var json_string = JSON.stringify(json_dict)
-	err = writer.start_file(song_res_filename)
-	if err != OK:
-		writer.close()
-		return err
-	err = writer.write_file(json_string.to_utf8_buffer())
-	if err != OK:
-		writer.close_file()
-		writer.close()
-		return err
-	err = writer.close_file()
-	if err != OK:
-		writer.close()
-		return err
+		err = _pack_file(writer, track_audio_filename, track.audio_file)
+		if err != OK:
+			writer.close()
+			return err
 
-	# DirAccess.remove_absolute(temp_dir_path)
+	var json_bytes := JSON.stringify(json_dict).to_utf8_buffer()
+	err = _pack_buffer(writer, "song.json", json_bytes)
+	if err != OK:
+		writer.close()
+		return err
 
 	err = writer.close()
 	return err
 
-static func import_zip(path: String) -> Error:
-	const song_directory = "user://song/"
-	var song_name = path.get_file().get_basename()
-	var folder_path = song_directory.path_join(song_name)
-	var song: SongData = null
 
-	var reader = ZIPReader.new()
-	var err = reader.open(path)
+func _pack_file(writer: ZIPPacker, zip_entry_name: String, source_path: String) -> Error:
+	var file := FileAccess.open(source_path, FileAccess.READ)
+	if not file:
+		return FileAccess.get_open_error()
+
+	var bytes := file.get_buffer(file.get_length())
+	var read_err := file.get_error()
+	file.close()
+
+	if read_err != OK and read_err != ERR_FILE_EOF:
+		return read_err
+
+	return _pack_buffer(writer, zip_entry_name, bytes)
+
+
+func _pack_buffer(writer: ZIPPacker, zip_entry_name: String, bytes: PackedByteArray) -> Error:
+	var err := writer.start_file(zip_entry_name)
 	if err != OK:
 		return err
 
+	err = writer.write_file(bytes)
+	if err != OK:
+		writer.close_file()
+		return err
+
+	return writer.close_file()
+
+static func import_zip(path: String) -> SongData:
+	const SONG_DIRECTORY := "user://song/"
+	const SONG_JSON_FILENAME := "song.json"
+
+	var song_name := path.get_file().get_basename()
+	var folder_path := SONG_DIRECTORY.path_join(song_name)
+
+	var reader := ZIPReader.new()
+	var err := reader.open(path)
+	if err != OK:
+		_s_err = err
+		return null
+
 	if DirAccess.dir_exists_absolute(folder_path):
 		push_error("Song folder already exists: %s" % folder_path)
-		return ERR_ALREADY_EXISTS
-	DirAccess.make_dir_recursive_absolute(folder_path)
-	var dir = DirAccess.open(folder_path)
-	if DirAccess.get_open_error() != OK:
-		push_error("Failed to open song folder: %s" % folder_path)
-		return DirAccess.get_open_error()
-	
-	var files = reader.get_files()
-	for file_path in files:
-		if file_path.ends_with("/"):
-			dir.make_dir_recursive(file_path)
-			continue
+		reader.close()
+		_s_err = ERR_ALREADY_EXISTS
+		return null
 
-		if file_path == "song.json":
-			var json_string := reader.read_file(file_path).get_string_from_utf8()
-			var parsed = JSON.parse_string(json_string)
-			if typeof(parsed) != TYPE_DICTIONARY:
-				push_error("Invalid manifest!")
-				err = reader.close()
-				if err == OK:
-					return ERR_PARSE_ERROR
-				break
-			var data = parsed as Dictionary
-			song = SongData.new()
+	err = DirAccess.make_dir_recursive_absolute(folder_path)
+	if err != OK:
+		reader.close()
+		_s_err = err
+		return null
 
-			song.title = data.get("title", "Unknown Song")
-			song.sub_title = data.get("sub_title", "")
-			song.artist = data.get("artist", "Unknown Artist")
-			song.genre = data.get("genre", "Unknown Genre")
-			song.source = data.get("source", "Unknown Source")
-			song.description = data.get("description", "")
-			song.scale_fudge_factor = data.get("scale_fudge_factor", 1.0)
-			song.lead_in_measures = int(data.get("lead_in_measures", 4))
-			song.playable_measures = int(data.get("playable_measures", 100))
-			song.bpm_fix = data.get("bpm_fix", false)
-			song.fixed_bpm = data.get("fixed_bpm", 120.0)
+	if not reader.file_exists(SONG_JSON_FILENAME):
+		push_error("No song info file!")
+		reader.close()
+		_s_err = ERR_FILE_NOT_FOUND
+		return null
 
-			song.midi_file = folder_path.path_join(data["midi_filename"])
-			song.click_track = folder_path.path_join(data["click_track"])
+	var json_string := reader.read_file(SONG_JSON_FILENAME).get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(json_string)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Invalid manifest!")
+		reader.close()
+		_s_err = ERR_PARSE_ERROR
+		return null
 
-			if data.has("cover_filename"):
-				song.cover_art = folder_path.path_join(data["cover_filename"])
-			if data.has("preview_filename"):
-				song.preview_audio = folder_path.path_join(data["preview_filename"])
-			if data.has("selection_filename"):
-				song.selection_audio = folder_path.path_join(data["selection_filename"])
-			
-			song.checkpoints.clear()
-			for checkpoint in data.get("checkpoints", []):
-				song.checkpoints.append(int(checkpoint))
-			
-			song.tracks.clear()
-			for track_data: Dictionary in data.get("tracks", []):
-				var track := SongTrackData.new()
-				track.midi_track_name = track_data["midi_track_name"]
-				track.audio_file = folder_path.path_join(track_data["audio_file"])
-				track.inactive_volume = track_data["inactive_db"]
+	var data: Dictionary = parsed
+	var song := SongData.new()
 
-				var instrument_index := SongCatalog.INSTRUMENT_NAMES.find(track_data["instrument"])
-				if instrument_index == -1:
-					err = reader.close()
-					if err == OK:
-						return ERR_INVALID_DATA
-					break
-				track.instrument = instrument_index
+	song.title = str(data.get("title", "Unknown Song"))
+	song.sub_title = str(data.get("sub_title", ""))
+	song.artist = str(data.get("artist", "Unknown Artist"))
+	song.genre = str(data.get("genre", "Unknown Genre"))
+	song.source = str(data.get("source", "Unknown Source"))
+	song.description = str(data.get("description", ""))
+	song.scale_fudge_factor = float(data.get("scale_fudge_factor", 1.0))
+	song.lead_in_measures = int(data.get("lead_in_measures", 4))
+	song.playable_measures = int(data.get("playable_measures", 100))
+	song.bpm_fix = bool(data.get("bpm_fix", false))
+	song.fixed_bpm = float(data.get("fixed_bpm", 120.0))
 
-				song.tracks.append(track)
-			var resource_save_path = folder_path.path_join(song_name + ".tres")
-			err = ResourceSaver.save(song, resource_save_path)
-			continue
-		
-		dir.make_dir_recursive(dir.get_current_dir().path_join(file_path).get_base_dir())
-		var file = FileAccess.open(dir.get_current_dir().path_join(file_path), FileAccess.WRITE)
-		if not file:
-			push_error("Failed to create file: %s" % dir.get_current_dir().path_join(file_path))
+	var midi_entry := str(data.get("midi_filename", "")).get_file()
+	err = _extract_file(reader, midi_entry, folder_path)
+	if err != OK:
+		reader.close()
+		_s_err = err
+		return null
+	song.midi_file = folder_path.path_join(midi_entry)
+
+	var click_entry := str(data.get("click_track_filename", "")).get_file()
+	err = _extract_file(reader, click_entry, folder_path)
+	if err != OK:
+		reader.close()
+		_s_err = err
+		return null
+	song.click_track = folder_path.path_join(click_entry)
+
+	if data.has("cover_filename") and data["cover_filename"] != null:
+		var cover_entry := str(data["cover_filename"]).get_file()
+		err = _extract_file(reader, cover_entry, folder_path)
+		if err != OK:
 			reader.close()
-			return FileAccess.get_open_error()
-		var buffer = reader.read_file(file_path)
-		file.store_buffer(buffer)
-		file.close()
-	
+			_s_err = err
+			return null
+		song.cover_art = folder_path.path_join(cover_entry)
+
+	if data.has("preview_filename") and data["preview_filename"] != null:
+		var preview_entry := str(data["preview_filename"]).get_file()
+		err = _extract_file(reader, preview_entry, folder_path)
+		if err != OK:
+			reader.close()
+			_s_err = err
+			return null
+		song.preview_audio = folder_path.path_join(preview_entry)
+
+	if data.has("selection_filename") and data["selection_filename"] != null:
+		var selection_entry := str(data["selection_filename"]).get_file()
+		err = _extract_file(reader, selection_entry, folder_path)
+		if err != OK:
+			reader.close()
+			_s_err = err
+			return null
+		song.selection_audio = folder_path.path_join(selection_entry)
+
+	song.checkpoints.clear()
+	var checkpoints_raw: Variant = data.get("checkpoints", [])
+	if checkpoints_raw is Array:
+		for checkpoint in checkpoints_raw:
+			song.checkpoints.append(int(checkpoint))
+
+	song.tracks.clear()
+	var tracks_raw: Variant = data.get("tracks", [])
+	if tracks_raw is Array:
+		for track_item in tracks_raw:
+			if typeof(track_item) != TYPE_DICTIONARY:
+				reader.close()
+				_s_err = ERR_INVALID_DATA
+				return null
+			var track_data: Dictionary = track_item
+			var track_audio_entry := str(track_data.get("audio_file", "")).get_file()
+			err = _extract_file(reader, track_audio_entry, folder_path)
+			if err != OK:
+				reader.close()
+				_s_err = err
+				return null
+
+			var instrument_index := SongCatalog.INSTRUMENT_NAMES.find(track_data.get("instrument", ""))
+			if instrument_index == -1:
+				reader.close()
+				_s_err = ERR_INVALID_DATA
+				return null
+
+			var track := SongTrackData.new()
+			track.midi_track_name = str(track_data.get("midi_track_name", ""))
+			track.audio_file = folder_path.path_join(track_audio_entry)
+			track.inactive_volume = float(track_data.get("inactive_db", 0.0))
+			track.instrument = instrument_index
+			song.tracks.append(track)
+
+	var resource_save_path := folder_path.path_join(song_name + ".tres")
+	err = ResourceSaver.save(song, resource_save_path)
+	if err != OK:
+		reader.close()
+		_s_err = err
+		return null
+
 	err = reader.close()
-	return err
+	if err != OK:
+		_s_err = err
+		return null
+
+	_s_err = OK
+	return song
+
+
+static func _extract_file(reader: ZIPReader, filename: String, destination: String) -> Error:
+	if filename.is_empty() or not reader.file_exists(filename):
+		return ERR_FILE_NOT_FOUND
+	var out_path := destination.path_join(filename)
+	var file := FileAccess.open(out_path, FileAccess.WRITE)
+	if not file:
+		push_error("Failed to create file: %s" % out_path)
+		return FileAccess.get_open_error()
+	var buffer := reader.read_file(filename)
+	file.store_buffer(buffer)
+	var write_err := file.get_error()
+	file.close()
+	return write_err

@@ -50,9 +50,9 @@ enum TimingModifiers {
 }
 
 enum TrackReset {
-	NORMAL = 12,
-	FAST_ONE = 10,
-	FAST_TWO = 8,
+	NORMAL = 11,
+	FAST_ONE = 9,
+	FAST_TWO = 7,
 	DYNAMIC = -1,
 }
 
