@@ -382,15 +382,43 @@ func get_cover_art_image() -> Image:
 	return image
 
 func make_zip(path: String) -> Error:
-	ResourceSaver.save(self)
+	if path.is_empty():
+		return ERR_INVALID_PARAMETER
 
-	if not FileAccess.file_exists(midi_file):
-		push_error("Required midi file missing")
+	var midi_source := _resolved_file_path(midi_file)
+	var click_source := _resolved_file_path(click_track)
+	if midi_source.is_empty() or not FileAccess.file_exists(midi_source):
+		push_error("Required MIDI file is missing: %s" % midi_file)
 		return ERR_FILE_NOT_FOUND
-	if not FileAccess.file_exists(click_track):
-		push_error("Required audio file missing")
+	if click_source.is_empty() or not FileAccess.file_exists(click_source):
+		push_error("Required click-track audio file is missing: %s" % click_track)
 		return ERR_FILE_NOT_FOUND
 
+	var track_sources: Array[String] = []
+	for i in range(tracks.size()):
+		var track: SongTrackData = tracks[i]
+		if track == null:
+			push_error("Song contains an empty track resource at index %d." % i)
+			return ERR_INVALID_DATA
+		if track.instrument < 0 or track.instrument >= INSTRUMENT_NAMES.size():
+			push_error("Track %d has an invalid instrument index: %d" % [i, track.instrument])
+			return ERR_INVALID_DATA
+		var track_source := _resolved_file_path(track.audio_file)
+		if track_source.is_empty() or not FileAccess.file_exists(track_source):
+			push_error("Required track audio file is missing: %s" % track.audio_file)
+			return ERR_FILE_NOT_FOUND
+		track_sources.append(track_source)
+
+	var writer := ZIPPacker.new()
+	var err := writer.open(path)
+	if err != OK:
+		return err
+
+	# Keep the original basename when possible, but make duplicate basenames
+	# unique so that separate audio files cannot overwrite one another in the ZIP.
+	var used_entries: Dictionary = {}
+	var midi_entry := _unique_zip_entry_name(midi_source, "midi", used_entries)
+	var click_entry := _unique_zip_entry_name(click_source, "click", used_entries)
 	var json_dict: Dictionary = {
 		&"title": title,
 		&"sub_title": sub_title,
@@ -404,67 +432,48 @@ func make_zip(path: String) -> Error:
 		&"checkpoints": checkpoints,
 		&"bpm_fix": bpm_fix,
 		&"fixed_bpm": fixed_bpm,
-		&"midi_filename": midi_file.get_file(),
-		&"click_track_filename": click_track.get_file(),
+		&"midi_filename": midi_entry,
+		&"click_track_filename": click_entry,
 		&"tracks": [],
 	}
 
-	var writer := ZIPPacker.new()
-	var err := writer.open(path)
+	err = _pack_file(writer, midi_entry, midi_source)
 	if err != OK:
+		writer.close()
 		return err
-
-	err = _pack_file(writer, midi_file.get_file(), midi_file)
+	err = _pack_file(writer, click_entry, click_source)
 	if err != OK:
 		writer.close()
 		return err
 
-	err = _pack_file(writer, click_track.get_file(), click_track)
-	if err != OK:
-		writer.close()
-		return err
-
-	if FileAccess.file_exists(preview_audio):
-		var preview_filename := preview_audio.get_file()
-		json_dict[&"preview_filename"] = preview_filename
-		err = _pack_file(writer, preview_filename, preview_audio)
-		if err != OK:
-			writer.close()
-			return err
-
-	if FileAccess.file_exists(selection_audio):
-		var selection_filename := selection_audio.get_file()
-		json_dict[&"selection_filename"] = selection_filename
-		err = _pack_file(writer, selection_filename, selection_audio)
-		if err != OK:
-			writer.close()
-			return err
-
-	if FileAccess.file_exists(cover_art):
-		var cover_filename := cover_art.get_file()
-		json_dict[&"cover_filename"] = cover_filename
-		err = _pack_file(writer, cover_filename, cover_art)
+	var optional_files := {
+		"preview_filename": [preview_audio, "preview"],
+		"selection_filename": [selection_audio, "selection"],
+		"cover_filename": [cover_art, "cover"],
+	}
+	for json_key: String in optional_files:
+		var source_path := _resolved_file_path(str(optional_files[json_key][0]))
+		if source_path.is_empty() or not FileAccess.file_exists(source_path):
+			continue
+		var entry_name := _unique_zip_entry_name(source_path, str(optional_files[json_key][1]), used_entries)
+		json_dict[json_key] = entry_name
+		err = _pack_file(writer, entry_name, source_path)
 		if err != OK:
 			writer.close()
 			return err
 
 	for i in range(tracks.size()):
 		var track: SongTrackData = tracks[i]
-		if not FileAccess.file_exists(track.audio_file):
-			push_error("Required track audio file missing: %s" % track.audio_file)
-			writer.close()
-			return ERR_FILE_NOT_FOUND
-
-		var track_audio_filename := track.audio_file.get_file()
+		var track_entry := _unique_zip_entry_name(track_sources[i], "track_%d" % i, used_entries)
 		var track_dict: Dictionary = {
 			&"midi_track_name": track.midi_track_name,
 			&"instrument": INSTRUMENT_NAMES[track.instrument],
 			&"inactive_db": track.inactive_volume,
-			&"audio_file": track_audio_filename,
+			&"audio_file": track_entry,
 		}
 		json_dict[&"tracks"].append(track_dict)
 
-		err = _pack_file(writer, track_audio_filename, track.audio_file)
+		err = _pack_file(writer, track_entry, track_sources[i])
 		if err != OK:
 			writer.close()
 			return err
@@ -475,19 +484,39 @@ func make_zip(path: String) -> Error:
 		writer.close()
 		return err
 
-	err = writer.close()
-	return err
+	return writer.close()
+
+
+func _resolved_file_path(path: String) -> String:
+	if path.is_empty():
+		return ""
+	return ResourceUID.ensure_path(path)
+
+
+func _unique_zip_entry_name(source_path: String, prefix: String, used_entries: Dictionary) -> String:
+	var base_name := source_path.get_file()
+	if base_name.is_empty():
+		return ""
+
+	var entry_name := base_name
+	if used_entries.has(entry_name):
+		entry_name = "%s_%s" % [prefix, base_name]
+	var suffix := 1
+	while used_entries.has(entry_name):
+		entry_name = "%s_%d_%s" % [prefix, suffix, base_name]
+		suffix += 1
+	used_entries[entry_name] = true
+	return entry_name
 
 
 func _pack_file(writer: ZIPPacker, zip_entry_name: String, source_path: String) -> Error:
 	var file := FileAccess.open(source_path, FileAccess.READ)
-	if not file:
+	if file == null:
 		return FileAccess.get_open_error()
 
 	var bytes := file.get_buffer(file.get_length())
 	var read_err := file.get_error()
 	file.close()
-
 	if read_err != OK and read_err != ERR_FILE_EOF:
 		return read_err
 
@@ -495,22 +524,31 @@ func _pack_file(writer: ZIPPacker, zip_entry_name: String, source_path: String) 
 
 
 func _pack_buffer(writer: ZIPPacker, zip_entry_name: String, bytes: PackedByteArray) -> Error:
+	if zip_entry_name.is_empty():
+		return ERR_INVALID_PARAMETER
 	var err := writer.start_file(zip_entry_name)
 	if err != OK:
 		return err
 
 	err = writer.write_file(bytes)
+	var close_file_err := writer.close_file()
 	if err != OK:
-		writer.close_file()
 		return err
+	return close_file_err
 
-	return writer.close_file()
 
 static func import_zip(path: String) -> SongData:
 	const SONG_DIRECTORY := "user://song/"
 	const SONG_JSON_FILENAME := "song.json"
 
-	var song_name := path.get_file().get_basename()
+	_s_err = OK
+	if path.is_empty() or not FileAccess.file_exists(path):
+		_s_err = ERR_FILE_NOT_FOUND
+		return null
+
+	var song_name := path.get_file().get_basename().validate_filename()
+	if song_name.is_empty():
+		song_name = "ImportedSong"
 	var folder_path := SONG_DIRECTORY.path_join(song_name)
 
 	var reader := ZIPReader.new()
@@ -532,7 +570,7 @@ static func import_zip(path: String) -> SongData:
 		return null
 
 	if not reader.file_exists(SONG_JSON_FILENAME):
-		push_error("No song info file!")
+		push_error("Song archive has no song.json file.")
 		reader.close()
 		_s_err = ERR_FILE_NOT_FOUND
 		return null
@@ -540,14 +578,13 @@ static func import_zip(path: String) -> SongData:
 	var json_string := reader.read_file(SONG_JSON_FILENAME).get_string_from_utf8()
 	var parsed: Variant = JSON.parse_string(json_string)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("Invalid manifest!")
+		push_error("Invalid song manifest!")
 		reader.close()
 		_s_err = ERR_PARSE_ERROR
 		return null
 
 	var data: Dictionary = parsed
 	var song := SongData.new()
-
 	song.title = str(data.get("title", "Unknown Song"))
 	song.sub_title = str(data.get("sub_title", ""))
 	song.artist = str(data.get("artist", "Unknown Artist"))
@@ -560,92 +597,112 @@ static func import_zip(path: String) -> SongData:
 	song.bpm_fix = bool(data.get("bpm_fix", false))
 	song.fixed_bpm = float(data.get("fixed_bpm", 120.0))
 
-	var midi_entry := str(data.get("midi_filename", "")).get_file()
-	err = _extract_file(reader, midi_entry, folder_path)
+	var midi_archive_entry := str(data.get("midi_filename", "")).strip_edges()
+	var midi_local_name := midi_archive_entry.get_file()
+	if midi_archive_entry.is_empty() or midi_local_name.is_empty():
+		reader.close()
+		_s_err = ERR_INVALID_DATA
+		return null
+	err = _extract_file(reader, midi_archive_entry, folder_path, midi_local_name)
 	if err != OK:
 		reader.close()
 		_s_err = err
 		return null
-	song.midi_file = folder_path.path_join(midi_entry)
+	song.midi_file = folder_path.path_join(midi_local_name)
 
-	var click_entry := str(data.get("click_track_filename", "")).get_file()
-	err = _extract_file(reader, click_entry, folder_path)
+	var click_archive_entry := str(data.get("click_track_filename", "")).strip_edges()
+	var click_local_name := click_archive_entry.get_file()
+	if click_archive_entry.is_empty() or click_local_name.is_empty():
+		reader.close()
+		_s_err = ERR_INVALID_DATA
+		return null
+	err = _extract_file(reader, click_archive_entry, folder_path, click_local_name)
 	if err != OK:
 		reader.close()
 		_s_err = err
 		return null
-	song.click_track = folder_path.path_join(click_entry)
+	song.click_track = folder_path.path_join(click_local_name)
 
-	if data.has("cover_filename") and data["cover_filename"] != null:
-		var cover_entry := str(data["cover_filename"]).get_file()
-		err = _extract_file(reader, cover_entry, folder_path)
+	var optional_entries := {
+		"cover_filename": "cover_art",
+		"preview_filename": "preview_audio",
+		"selection_filename": "selection_audio",
+	}
+	for manifest_key: String in optional_entries:
+		var archive_entry := str(data.get(manifest_key, "")).strip_edges()
+		if archive_entry.is_empty():
+			continue
+		var local_name := archive_entry.get_file()
+		if local_name.is_empty():
+			reader.close()
+			_s_err = ERR_INVALID_DATA
+			return null
+		err = _extract_file(reader, archive_entry, folder_path, local_name)
 		if err != OK:
 			reader.close()
 			_s_err = err
 			return null
-		song.cover_art = folder_path.path_join(cover_entry)
+		match str(optional_entries[manifest_key]):
+			"cover_art":
+				song.cover_art = folder_path.path_join(local_name)
+			"preview_audio":
+				song.preview_audio = folder_path.path_join(local_name)
+			"selection_audio":
+				song.selection_audio = folder_path.path_join(local_name)
 
-	if data.has("preview_filename") and data["preview_filename"] != null:
-		var preview_entry := str(data["preview_filename"]).get_file()
-		err = _extract_file(reader, preview_entry, folder_path)
-		if err != OK:
-			reader.close()
-			_s_err = err
-			return null
-		song.preview_audio = folder_path.path_join(preview_entry)
-
-	if data.has("selection_filename") and data["selection_filename"] != null:
-		var selection_entry := str(data["selection_filename"]).get_file()
-		err = _extract_file(reader, selection_entry, folder_path)
-		if err != OK:
-			reader.close()
-			_s_err = err
-			return null
-		song.selection_audio = folder_path.path_join(selection_entry)
-
-	song.checkpoints.clear()
 	var checkpoints_raw: Variant = data.get("checkpoints", [])
-	if checkpoints_raw is Array:
-		for checkpoint in checkpoints_raw:
-			song.checkpoints.append(int(checkpoint))
+	if not (checkpoints_raw is Array):
+		reader.close()
+		_s_err = ERR_INVALID_DATA
+		return null
+	song.checkpoints.clear()
+	for checkpoint in checkpoints_raw:
+		song.checkpoints.append(int(checkpoint))
 
-	song.tracks.clear()
 	var tracks_raw: Variant = data.get("tracks", [])
-	if tracks_raw is Array:
-		for track_item in tracks_raw:
-			if typeof(track_item) != TYPE_DICTIONARY:
-				reader.close()
-				_s_err = ERR_INVALID_DATA
-				return null
-			var track_data: Dictionary = track_item
-			var track_audio_entry := str(track_data.get("audio_file", "")).get_file()
-			err = _extract_file(reader, track_audio_entry, folder_path)
-			if err != OK:
-				reader.close()
-				_s_err = err
-				return null
+	if not (tracks_raw is Array):
+		reader.close()
+		_s_err = ERR_INVALID_DATA
+		return null
+	song.tracks.clear()
+	for track_item in tracks_raw:
+		if typeof(track_item) != TYPE_DICTIONARY:
+			reader.close()
+			_s_err = ERR_INVALID_DATA
+			return null
+		var track_data: Dictionary = track_item
+		var track_archive_entry := str(track_data.get("audio_file", "")).strip_edges()
+		var track_local_name := track_archive_entry.get_file()
+		if track_archive_entry.is_empty() or track_local_name.is_empty():
+			reader.close()
+			_s_err = ERR_INVALID_DATA
+			return null
+		err = _extract_file(reader, track_archive_entry, folder_path, track_local_name)
+		if err != OK:
+			reader.close()
+			_s_err = err
+			return null
 
-			var instrument_index := SongCatalog.INSTRUMENT_NAMES.find(track_data.get("instrument", ""))
-			if instrument_index == -1:
-				reader.close()
-				_s_err = ERR_INVALID_DATA
-				return null
+		var instrument_index := INSTRUMENT_NAMES.find(str(track_data.get("instrument", "")))
+		if instrument_index == -1:
+			reader.close()
+			_s_err = ERR_INVALID_DATA
+			return null
 
-			var track := SongTrackData.new()
-			track.midi_track_name = str(track_data.get("midi_track_name", ""))
-			track.audio_file = folder_path.path_join(track_audio_entry)
-			track.inactive_volume = float(track_data.get("inactive_db", 0.0))
-			track.instrument = instrument_index
-			song.tracks.append(track)
+		var track := SongTrackData.new()
+		track.midi_track_name = str(track_data.get("midi_track_name", ""))
+		track.audio_file = folder_path.path_join(track_local_name)
+		track.inactive_volume = float(track_data.get("inactive_db", 0.0))
+		track.instrument = instrument_index
+		song.tracks.append(track)
+
+	err = reader.close()
+	if err != OK:
+		_s_err = err
+		return null
 
 	var resource_save_path := folder_path.path_join(song_name + ".tres")
 	err = ResourceSaver.save(song, resource_save_path)
-	if err != OK:
-		reader.close()
-		_s_err = err
-		return null
-
-	err = reader.close()
 	if err != OK:
 		_s_err = err
 		return null
@@ -654,16 +711,24 @@ static func import_zip(path: String) -> SongData:
 	return song
 
 
-static func _extract_file(reader: ZIPReader, filename: String, destination: String) -> Error:
-	if filename.is_empty() or not reader.file_exists(filename):
+static func _extract_file(reader: ZIPReader, archive_filename: String, destination: String, output_filename: String = "") -> Error:
+	if archive_filename.is_empty() or not reader.file_exists(archive_filename):
 		return ERR_FILE_NOT_FOUND
-	var out_path := destination.path_join(filename)
+
+	var safe_filename := output_filename.get_file() if not output_filename.is_empty() else archive_filename.get_file()
+	if safe_filename.is_empty() or safe_filename == "." or safe_filename == "..":
+		return ERR_INVALID_DATA
+	var out_path := destination.path_join(safe_filename)
 	var file := FileAccess.open(out_path, FileAccess.WRITE)
-	if not file:
+	if file == null:
 		push_error("Failed to create file: %s" % out_path)
 		return FileAccess.get_open_error()
-	var buffer := reader.read_file(filename)
-	file.store_buffer(buffer)
+
+	file.store_buffer(reader.read_file(archive_filename))
 	var write_err := file.get_error()
 	file.close()
 	return write_err
+
+
+static func get_import_error() -> Error:
+	return _s_err
