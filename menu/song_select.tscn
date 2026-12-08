@@ -4,7 +4,10 @@
 [ext_resource type="Script" uid="uid://bwqk5wogs7fgg" path="res://menu/song_select.gd" id="1_etro7"]
 [ext_resource type="PackedScene" uid="uid://br0ofs7o2a64t" path="res://menu/difficultyPanel.tscn" id="1_w051a"]
 [ext_resource type="FontFile" uid="uid://c64x4gnaw1q22" path="res://assets/fonts/Science_Gothic/ScienceGothic-VariableFont_CTRS,slnt,wdth,wght.ttf" id="3_mbci5"]
+[ext_resource type="PackedScene" uid="uid://cv2knvu6fbo60" path="res://assets/mesh/select-bg.glb" id="3_tlsan"]
 [ext_resource type="Shader" uid="uid://b4tbx2xcdsxcy" path="res://menu/theme/SongSelectBG.gdshader" id="3_voan6"]
+[ext_resource type="Script" uid="uid://bfliq436ytu60" path="res://menu/select_bg.gd" id="4_kut27"]
+[ext_resource type="Shader" uid="uid://b8mou4qmc8lsc" path="res://assets/shaders/vu_meter.gdshader" id="4_qoeqo"]
 [ext_resource type="Texture2D" uid="uid://c63m7nndko8cn" path="res://assets/textures/generic_song.svg" id="5_hjgwb"]
 [ext_resource type="LabelSettings" uid="uid://dbc78u04j01q8" path="res://menu/theme/SongTitleLabel.tres" id="5_mbci5"]
 [ext_resource type="Texture2D" uid="uid://g7aj5m5cbd3m" path="res://assets/textures/circles_24dp_E3E3E3_FILL0_wght300_GRAD0_opsz24.svg" id="5_wm27l"]
@@ -15,6 +18,19 @@
 [ext_resource type="PackedScene" uid="uid://cpchno0oyio6o" path="res://menu/carousel/Carousel.tscn" id="9_ctryq"]
 [ext_resource type="Script" uid="uid://g27msrpofjyu" path="res://menu/modifier_container.gd" id="13_jldp2"]
 [ext_resource type="Shader" uid="uid://c6xf5ii8jqq85" path="res://assets/testshader.tres" id="16_h6xa0"]
+[ext_resource type="Texture2D" uid="uid://cw4uh4qndvosb" path="res://assets/textures/HDR_galactic_plane_1.hdr" id="19_4c5xp"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qoeqo"]
+render_priority = 0
+shader = ExtResource("4_qoeqo")
+shader_parameter/off_color = Color(0, 0, 0, 1)
+shader_parameter/on_color = Color(1, 1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ctihv"]
+albedo_color = Color(0.8232864, 0.45985448, 0.9675643, 1)
+metallic = 1.0
+roughness = 0.3
+rim_enabled = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hjgwb"]
 shader = ExtResource("3_voan6")
@@ -773,6 +789,17 @@ _data = {
 &"RESET": SubResource("Animation_tlsan")
 }
 
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tgeyx"]
+panorama = ExtResource("19_4c5xp")
+
+[sub_resource type="Sky" id="Sky_s4ftn"]
+sky_material = SubResource("PanoramaSkyMaterial_tgeyx")
+
+[sub_resource type="Environment" id="Environment_mjo54"]
+background_mode = 2
+sky = SubResource("Sky_s4ftn")
+reflected_light_source = 2
+
 [node name="SongSelect" type="Control" unique_id=1474968882]
 layout_mode = 3
 anchors_preset = 15
@@ -784,7 +811,21 @@ theme = ExtResource("1_0tx4y")
 script = ExtResource("1_etro7")
 metadata/_edit_horizontal_guides_ = [360.0]
 
+[node name="select-bg" parent="." unique_id=1296698738 instance=ExtResource("3_tlsan")]
+script = ExtResource("4_kut27")
+
+[node name="Cylinder" parent="select-bg" index="1" unique_id=780026350]
+surface_material_override/0 = SubResource("ShaderMaterial_qoeqo")
+
+[node name="Tetrahedron" parent="select-bg" index="2" unique_id=1093522754]
+layers = 2
+surface_material_override/0 = SubResource("StandardMaterial3D_ctihv")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="select-bg" unique_id=1170834472]
+transform = Transform3D(0.9252097, 0.23931381, -0.2944756, 0, 0.7760464, 0.6306758, 0.37945616, -0.58350736, 0.71800566, 0, 0, 0)
+
 [node name="Background" type="ColorRect" parent="." unique_id=1882285385]
+visible = false
 material = SubResource("ShaderMaterial_hjgwb")
 layout_mode = 1
 anchors_preset = 15
@@ -1561,6 +1602,9 @@ label_settings = SubResource("LabelSettings_tlsan")
 [node name="MenuAnimations" type="AnimationPlayer" parent="." unique_id=405272305]
 libraries/ = SubResource("AnimationLibrary_qoeqo")
 
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=331205568]
+environment = SubResource("Environment_mjo54")
+
 [connection signal="difficulty_changed" from="." to="Carousel" method="_on_song_select_difficulty_changed"]
 [connection signal="pressed" from="SubScreenContainer/SubScreenButtons/ModifierButton" to="." method="_on_modifier_button_pressed"]
 [connection signal="pressed" from="SubScreenContainer/SubScreenButtons/SongsButton" to="." method="_on_songs_button_pressed"]
@@ -1585,3 +1629,5 @@ libraries/ = SubResource("AnimationLibrary_qoeqo")
 [connection signal="selection_changed" from="Carousel" to="." method="_on_carousel_selection_changed"]
 [connection signal="song_selected" from="Carousel" to="." method="_on_carousel_song_selected"]
 [connection signal="finished" from="PreviewPlayer" to="." method="_on_preview_player_finished"]
+
+[editable path="select-bg"]

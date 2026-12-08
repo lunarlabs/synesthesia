@@ -444,6 +444,7 @@ stream = ExtResource("2_ogdpa")
 
 [node name="MenuMusic" type="AudioStreamPlayer" parent="." unique_id=1399346884]
 stream = ExtResource("2_hjks8")
+stream_paused = true
 bus = &"Menu"
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=505794100]
