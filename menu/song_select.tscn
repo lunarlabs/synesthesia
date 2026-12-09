@@ -25,12 +25,24 @@ render_priority = 0
 shader = ExtResource("4_qoeqo")
 shader_parameter/off_color = Color(0, 0, 0, 1)
 shader_parameter/on_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ctihv"]
-albedo_color = Color(0.8232864, 0.45985448, 0.9675643, 1)
-metallic = 1.0
-roughness = 0.3
-rim_enabled = true
+shader_parameter/peak_color = Color(1, 0.3, 0.85, 1)
+shader_parameter/peak_band_width = 0.04
+shader_parameter/emission_strength = 1.5
+shader_parameter/base_albedo = Color(0.05, 0.05, 0.05, 1)
+shader_parameter/roughness = 0.5
+shader_parameter/metallic = 0.0
+shader_parameter/gain = 1.0
+shader_parameter/noise_floor = 0.01
+shader_parameter/curve_power = 1.0
+shader_parameter/edge_softness = 1.0
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/flip_x = false
+shader_parameter/invert_y = false
+shader_parameter/mirror_from_center = false
+shader_parameter/segment_count = 0
+shader_parameter/segment_gap = 0.15
+shader_parameter/channel_index = 0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hjgwb"]
 shader = ExtResource("3_voan6")
@@ -814,12 +826,11 @@ metadata/_edit_horizontal_guides_ = [360.0]
 [node name="select-bg" parent="." unique_id=1296698738 instance=ExtResource("3_tlsan")]
 script = ExtResource("4_kut27")
 
-[node name="Cylinder" parent="select-bg" index="1" unique_id=780026350]
+[node name="Cylinder" parent="select-bg" index="1" unique_id=817833823]
 surface_material_override/0 = SubResource("ShaderMaterial_qoeqo")
 
-[node name="Tetrahedron" parent="select-bg" index="2" unique_id=1093522754]
+[node name="Tetrahedron" parent="select-bg" index="2" unique_id=751511438]
 layers = 2
-surface_material_override/0 = SubResource("StandardMaterial3D_ctihv")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="select-bg" unique_id=1170834472]
 transform = Transform3D(0.9252097, 0.23931381, -0.2944756, 0, 0.7760464, 0.6306758, 0.37945616, -0.58350736, 0.71800566, 0, 0, 0)

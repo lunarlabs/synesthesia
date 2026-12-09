@@ -5,7 +5,7 @@ func _run() -> void:
 	var test_name := "songdata_zip_test_%d" % Time.get_ticks_usec()
 	var test_root := "user://" + test_name
 	var zip_path := test_root.path_join(test_name + ".zip")
-	var imported_root := "user://songs/" + test_name
+	var imported_root := "user://song/" + test_name
 	var fixture_path := test_root.path_join("fixture.tres")
 	var passed := true
 
@@ -46,10 +46,10 @@ func _run() -> void:
 			passed = _expect(zip_error == OK, "SongData.make_zip() failed with error %d." % zip_error) and passed
 			if zip_error == OK:
 				passed = _check_archive(zip_path) and passed
-				var import_error := SongData.import_zip(zip_path)
-				passed = _expect(import_error == OK, "SongData.import_zip() failed with error %d." % import_error) and passed
-				if import_error == OK:
-					passed = _check_imported_song(imported_root) and passed
+				var imported_song := SongData.import_zip(zip_path)
+				passed = _expect(imported_song != null, "SongData.import_zip() failed.") and passed
+				if imported_song:
+					passed = _check_imported_song(imported_root, test_name) and passed
 
 	_remove_tree(imported_root)
 	_remove_tree(test_root)
@@ -72,29 +72,29 @@ func _check_archive(path: String) -> bool:
 	if not _expect(open_error == OK, "Could not open generated zip archive."):
 		return false
 
-	var required_files := ["fixture.mid", "click.wav", "stem.wav", "fixture.tres"]
+	var required_files := ["fixture.mid", "click.wav", "stem.wav", "song.json"]
 	var archive_files := reader.get_files()
 	var passed := true
 	for file_name in required_files:
 		passed = _expect(archive_files.has(file_name), "Archive is missing %s." % file_name) and passed
-		if file_name != "fixture.tres" and archive_files.has(file_name):
+		if file_name != "song.json" and archive_files.has(file_name):
 			passed = _expect(reader.read_file(file_name) == _expected_payload(file_name), "Archive payload differs for %s." % file_name) and passed
 	reader.close()
 	return passed
 
-func _check_imported_song(imported_root: String) -> bool:
-	var resource_path := imported_root.path_join("fixture.tres")
+func _check_imported_song(imported_root: String, test_name: String) -> bool:
+	var resource_path := imported_root.path_join(test_name + ".tres")
 	var song := ResourceLoader.load(resource_path, "SongData") as SongData
 	if not _expect(song != null, "Could not load imported SongData resource."):
 		return false
 
 	var passed := true
 	passed = _expect(song.title == "Zip Round Trip Fixture", "Imported song title did not round-trip.") and passed
-	passed = _expect(song.midi_file == "fixture.mid", "Imported MIDI path did not round-trip.") and passed
-	passed = _expect(song.click_track == "click.wav", "Imported click track path did not round-trip.") and passed
+	passed = _expect(song.midi_file == imported_root.path_join("fixture.mid"), "Imported MIDI path did not round-trip.") and passed
+	passed = _expect(song.click_track == imported_root.path_join("click.wav"), "Imported click track path did not round-trip.") and passed
 	passed = _expect(song.tracks.size() == 1, "Imported track list did not round-trip.") and passed
 	if song.tracks.size() == 1:
-		passed = _expect(song.tracks[0].audio_file == "stem.wav", "Imported stem path did not round-trip.") and passed
+		passed = _expect(song.tracks[0].audio_file == imported_root.path_join("stem.wav"), "Imported stem path did not round-trip.") and passed
 	for file_name in ["fixture.mid", "click.wav", "stem.wav"]:
 		var imported_path := imported_root.path_join(file_name)
 		passed = _expect(FileAccess.file_exists(imported_path), "Imported file is missing: %s" % file_name) and passed
