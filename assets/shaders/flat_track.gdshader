@@ -7,17 +7,17 @@ uniform sampler2D pattern : source_color;
 varying vec3 world_pos;
 
 void vertex() {
-    world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-    float val = world_pos.z;
+	float val = world_pos.z;
 
-    float afwidth = fwidth(val);
+	float afwidth = fwidth(val);
 
-    ALBEDO = texture(pattern, UV).rgb;
-    ROUGHNESS = 0.4;
-    float mask = smoothstep(z_limit - afwidth, z_limit + afwidth, val);
-    ALPHA = 1. - mask;
-    ALPHA_SCISSOR_THRESHOLD = 0.5;
+	ALBEDO = texture(pattern, UV).rgb;
+	ROUGHNESS = 0.4;
+	float mask = smoothstep(z_limit - afwidth, z_limit + afwidth, val);
+	ALPHA = 1. - mask;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
 }

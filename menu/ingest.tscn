@@ -3,6 +3,13 @@
 [ext_resource type="Texture2D" uid="uid://d0vdu0qvtgp6m" path="res://assets/textures/loadscreen.png" id="1_1g2i4"]
 [ext_resource type="Script" uid="uid://coiai1g3011kv" path="res://menu/ingest.gd" id="1_vk82j"]
 
+[sub_resource type="LabelSettings" id="LabelSettings_5caty"]
+font_size = 32
+outline_size = 3
+outline_color = Color(0, 0, 0, 1)
+shadow_size = 10
+shadow_color = Color(0, 0, 0, 1)
+
 [node name="IngestScreen" type="TextureRect" unique_id=1930818117]
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,13 +36,27 @@ grow_vertical = 0
 layout_mode = 2
 
 [node name="Label" type="Label" parent="PanelContainer/VBoxContainer" unique_id=526030765]
-unique_name_in_owner = true
 layout_mode = 2
 text = "Loading song library..."
 
 [node name="ProgressBar" type="ProgressBar" parent="PanelContainer/VBoxContainer" unique_id=774362883]
-unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 indeterminate = true
 editor_preview_indeterminate = false
+
+[node name="Label" type="Label" parent="." unique_id=233120837]
+custom_minimum_size = Vector2(1000, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.05
+anchor_top = 0.95
+anchor_right = 0.95
+anchor_bottom = 0.95
+offset_top = -27.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "MENU_COPYRIGHT_WARNING"
+label_settings = SubResource("LabelSettings_5caty")
+horizontal_alignment = 1
+autowrap_mode = 3

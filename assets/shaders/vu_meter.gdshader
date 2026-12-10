@@ -31,47 +31,47 @@ uniform float segment_gap : hint_range(0.0, 0.8, 0.01) = 0.15;
 global uniform sampler2D viz : source_color, hint_default_black, filter_nearest;
 
 float sample_channel(vec4 s, int idx) {
-    if (idx == 1) return s.g;
-    if (idx == 2) return s.b;
-    if (idx == 3) return s.a;
-    return s.r;
+	if (idx == 1) return s.g;
+	if (idx == 2) return s.b;
+	if (idx == 3) return s.a;
+	return s.r;
 }
 
 uniform int channel_index : hint_range(0, 3, 1) = 0;
 
 void fragment() {
-    vec2 uv = UV * uv_scale + uv_offset;
-    if (flip_x) {
-        uv.x = 1.0 - uv.x;
-    }
+	vec2 uv = UV * uv_scale + uv_offset;
+	if (flip_x) {
+		uv.x = 1.0 - uv.x;
+	}
 
-    float raw_val = sample_channel(texture(viz, vec2(uv.x, UV.y)), channel_index);
-    float gated = max(0.0, raw_val - noise_floor) / max(1e-5, 1.0 - noise_floor);
-    float val = clamp(pow(gated * gain, curve_power), 0.0, 1.0);
+	float raw_val = sample_channel(texture(viz, vec2(uv.x, UV.y)), channel_index);
+	float gated = max(0.0, raw_val - noise_floor) / max(1e-5, 1.0 - noise_floor);
+	float val = clamp(pow(gated * gain, curve_power), 0.0, 1.0);
 
-    float meter_pos = invert_y ? uv.y : (1.0 - uv.y);
-    if (mirror_from_center) {
-        meter_pos = abs(meter_pos - 0.5) * 2.0;
-    }
+	float meter_pos = invert_y ? uv.y : (1.0 - uv.y);
+	if (mirror_from_center) {
+		meter_pos = abs(meter_pos - 0.5) * 2.0;
+	}
 
-    float seg_mask = 1.0;
-    if (segment_count > 0) {
-        float scaled_y = meter_pos * float(segment_count);
-        float cell_idx = floor(scaled_y);
-        float cell_frac = fract(scaled_y);
-        meter_pos = (cell_idx + 0.5) / float(segment_count);
-        seg_mask = step(segment_gap * 0.5, cell_frac) * step(cell_frac, 1.0 - segment_gap * 0.5);
-    }
+	float seg_mask = 1.0;
+	if (segment_count > 0) {
+		float scaled_y = meter_pos * float(segment_count);
+		float cell_idx = floor(scaled_y);
+		float cell_frac = fract(scaled_y);
+		meter_pos = (cell_idx + 0.5) / float(segment_count);
+		seg_mask = step(segment_gap * 0.5, cell_frac) * step(cell_frac, 1.0 - segment_gap * 0.5);
+	}
 
-    float aa = fwidth(meter_pos) * max(edge_softness, 0.0);
-    float mask = smoothstep(val - aa, val + aa, meter_pos);
+	float aa = fwidth(meter_pos) * max(edge_softness, 0.0);
+	float mask = smoothstep(val - aa, val + aa, meter_pos);
 
-    float tip_factor = 1.0 - smoothstep(0.0, max(peak_band_width, 1e-4), abs(meter_pos - val));
-    vec3 active_col = mix(on_color, peak_color, tip_factor * step(0.001, val));
+	float tip_factor = 1.0 - smoothstep(0.0, max(peak_band_width, 1e-4), abs(meter_pos - val));
+	vec3 active_col = mix(on_color, peak_color, tip_factor * step(0.001, val));
 
-    ALBEDO = base_albedo;
+	ALBEDO = base_albedo;
 	ALPHA = 1.;
-    ROUGHNESS = roughness;
-    METALLIC = metallic;
-    EMISSION = mix(active_col, off_color, mask) * seg_mask * emission_strength;
+	ROUGHNESS = roughness;
+	METALLIC = metallic;
+	EMISSION = mix(active_col, off_color, mask) * seg_mask * emission_strength;
 }
