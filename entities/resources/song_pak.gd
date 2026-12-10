@@ -233,8 +233,10 @@ static func import_pak(path: String) -> SynRoadSongPak:
 	if _err != OK:
 		return null
 
+	# Songs that belong to a pack live inside the pack's folder
+	# (user://song_paks/<pack>/<song>/), not in the shared user://song/ folder.
 	for temp_path in temp_paths:
-		var song := SongData.import_zip(temp_path)
+		var song := SongData.import_zip(temp_path, folder_path)
 		if song == null:
 			_err = SongData.get_import_error()
 			push_error("Could not import song archive %s: %s" % [temp_path.get_file(), _err])

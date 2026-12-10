@@ -7,6 +7,9 @@ class_name SongData
 ## including MIDI file reference, song information, track data, timing settings,
 ## and audio resources.
 
+## Folder that holds songs which are not part of a pack.
+const DEFAULT_SONG_DIRECTORY := "user://song/"
+
 const MICROSECONDS_PER_MINUTE = 60_000_000.0
 const MIDI_META_TEMPO_EVENT = 0x51
 
@@ -537,8 +540,11 @@ func _pack_buffer(writer: ZIPPacker, zip_entry_name: String, bytes: PackedByteAr
 	return close_file_err
 
 
-static func import_zip(path: String) -> SongData:
-	const SONG_DIRECTORY := "user://song/"
+## Imports a song archive into [param destination_dir]/<song name>/.
+##
+## Standalone songs go in [constant DEFAULT_SONG_DIRECTORY]. Songs that belong
+## to a pack should pass the pack's folder so they are stored inside it.
+static func import_zip(path: String, destination_dir: String = DEFAULT_SONG_DIRECTORY) -> SongData:
 	const SONG_JSON_FILENAME := "song.json"
 
 	_s_err = OK
@@ -549,7 +555,10 @@ static func import_zip(path: String) -> SongData:
 	var song_name := path.get_file().get_basename().validate_filename()
 	if song_name.is_empty():
 		song_name = "ImportedSong"
-	var folder_path := SONG_DIRECTORY.path_join(song_name)
+	if destination_dir.is_empty():
+		_s_err = ERR_INVALID_PARAMETER
+		return null
+	var folder_path := destination_dir.path_join(song_name)
 
 	var reader := ZIPReader.new()
 	var err := reader.open(path)

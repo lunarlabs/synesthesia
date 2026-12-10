@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 DROP TABLE IF EXISTS "sources";
 CREATE TABLE "sources" (
@@ -201,9 +201,11 @@ SELECT
     s."files_ok",
     s."resource_hash",
     s."midi_hash",
-    src."name" AS "source_name"
+    src."name" AS "source_name",
+    p."pak_filename" AS "pak_filename"
 FROM "songs" s
-LEFT JOIN "sources" src ON s."source" = src."source_id";
+LEFT JOIN "sources" src ON s."source" = src."source_id"
+LEFT JOIN "song_paks" p ON s."song_pak" = p."pak_id";
 
 DROP TRIGGER IF EXISTS "trg_v_song_insert";
 CREATE TRIGGER "trg_v_song_insert"
@@ -230,7 +232,8 @@ BEGIN
         "files_ok",
         "resource_hash",
         "midi_hash",
-        "source"
+        "source",
+        "song_pak"
     ) VALUES (
         NEW."folder_id",
         NEW."title",
@@ -248,7 +251,8 @@ BEGIN
         NEW."files_ok",
         NEW."resource_hash",
         NEW."midi_hash",
-        (SELECT "source_id" FROM "sources" WHERE "name" = NEW."source_name")
+        (SELECT "source_id" FROM "sources" WHERE "name" = NEW."source_name"),
+        (SELECT "pak_id" FROM "song_paks" WHERE "pak_filename" = NEW."pak_filename")
     )
     ON CONFLICT("folder_id") DO UPDATE SET
         title = excluded.title,
@@ -266,7 +270,8 @@ BEGIN
         files_ok = excluded.files_ok,
         resource_hash = excluded.resource_hash,
         midi_hash = excluded.midi_hash,
-        source = excluded.source;
+        source = excluded.source,
+        song_pak = excluded.song_pak;
 END;
 
 COMMIT;

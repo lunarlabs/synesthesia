@@ -18,6 +18,9 @@ enum ClearStatus {
 static var CATALOG_JSON_PATH = "user://song_catalog.json"
 static var DIFFICULTY_DETAILS_JSON_PATH = "user://song_difficulty_details.json"
 static var SONG_DIRECTORY_PATH = "user://song"
+static var PAK_DIRECTORY_PATH = "user://song_paks"
+# song_paks.pak_version is NOT NULL, but the pak manifest has no version yet.
+static var PAK_FORMAT_VERSION = 1
 static var DIFFICULTY_LEVELS = [96, 102, 108, 114] # MIDI note offsets for Easy, Medium, Hard, Expert
 static var DIFFICULTY_NAMES = {
 	96: "Beginner",
@@ -88,6 +91,24 @@ static var QUERY_DIFFICULTY = """SELECT
 	cover_art_fmt
 FROM v_full_library"""
 
+# Upsert (not INSERT OR REPLACE) so pak_id stays stable and songs keep their link.
+static var QUERY_UPSERT_PAK = """INSERT INTO song_paks (
+	pak_filename, pak_name, pak_version,
+	pak_art, pak_art_width, pak_art_height, pak_art_fmt,
+	default_cover_art, default_cover_art_width, default_cover_art_height, default_cover_art_fmt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(pak_filename) DO UPDATE SET
+	pak_name = excluded.pak_name,
+	pak_version = excluded.pak_version,
+	pak_art = excluded.pak_art,
+	pak_art_width = excluded.pak_art_width,
+	pak_art_height = excluded.pak_art_height,
+	pak_art_fmt = excluded.pak_art_fmt,
+	default_cover_art = excluded.default_cover_art,
+	default_cover_art_width = excluded.default_cover_art_width,
+	default_cover_art_height = excluded.default_cover_art_height,
+	default_cover_art_fmt = excluded.default_cover_art_fmt;"""
+
 static var QUERY_COVER_ART = """SELECT cover_art, cover_art_width, cover_art_height, cover_art_fmt FROM songs WHERE folder_id = ?"""
 static var QUERY_PREVIEW_FILE = """SELECT preview_filename FROM songs"""
 
@@ -135,112 +156,195 @@ class DetailedDifficultyInfo:
 	var track_max_phrase_difficulties: PackedFloat32Array
 	var avg_raw_difficulty: float
 
+## Folder IDs identify a song in the database and everywhere else in the game.
+## A standalone song uses its bare folder name ("MySong"); a song that belongs
+## to a pack uses "<pack folder>/<song folder>" ("MyPak/MySong"), so two packs
+## can each contain a song with the same name.
+static func make_folder_id(song_folder: String, pak_folder: String = "") -> String:
+	return pak_folder.path_join(song_folder) if not pak_folder.is_empty() else song_folder
+
+## Returns the pack folder name for a folder ID, or "" for a standalone song.
+static func get_pak_folder(folder_id: String) -> String:
+	return folder_id.get_base_dir()
+
 static func get_song_folder_path(folder_id: String) -> String:
-	return SONG_DIRECTORY_PATH.path_join(folder_id)
+	# Standalone: user://song/<song>   Pack: user://song_paks/<pack>/<song>
+	if get_pak_folder(folder_id).is_empty():
+		return SONG_DIRECTORY_PATH.path_join(folder_id)
+	return PAK_DIRECTORY_PATH.path_join(folder_id)
 
 static func get_song_file_path(folder_id: String) -> String:
-	var filename = "%s.tres" % folder_id
+	var filename = "%s.tres" % folder_id.get_file()
 	return get_song_folder_path(folder_id).path_join(filename)
 
-func scan_for_songs(rescan := false):
-	var dirs_to_scan = [SONG_DIRECTORY_PATH]
-	for dir_path in dirs_to_scan:
-		print("Scanning song directory: %s" % dir_path)
-		var dir = DirAccess.open(dir_path)
-		if not dir:
-			push_error("Failed to open song directory.")
+## Names of the immediate subdirectories of path (hidden ones skipped).
+## A missing directory just yields an empty list.
+func _list_subdirs(path: String) -> PackedStringArray:
+	var result := PackedStringArray()
+	var dir = DirAccess.open(path)
+	if not dir:
+		return result
+	dir.list_dir_begin()
+	var entry = dir.get_next()
+	while entry != "":
+		if dir.current_is_dir() and not entry.begins_with("."):
+			result.append(entry)
+		entry = dir.get_next()
+	dir.list_dir_end()
+	return result
+
+## Folder IDs of every song on disk: standalone songs in user://song/ plus
+## the songs inside each pack folder in user://song_paks/.
+func _collect_song_folder_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for song_folder in _list_subdirs(SONG_DIRECTORY_PATH):
+		ids.append(make_folder_id(song_folder))
+	for pak_folder in _list_subdirs(PAK_DIRECTORY_PATH):
+		for song_folder in _list_subdirs(PAK_DIRECTORY_PATH.path_join(pak_folder)):
+			ids.append(make_folder_id(song_folder, pak_folder))
+	return ids
+
+## Reads an image file into the column set used by the song_paks art columns.
+## Returns {} when there is no usable image.
+func _load_pak_art(path: String) -> Dictionary:
+	if path.is_empty():
+		return {}
+	var resolved = ResourceUID.ensure_path(path)
+	if not FileAccess.file_exists(resolved):
+		return {}
+	var img := Image.new()
+	if img.load(resolved) != OK:
+		push_warning("Failed to load pak image: %s" % resolved)
+		return {}
+	return {
+		"data": img.get_data(),
+		"width": img.get_width(),
+		"height": img.get_height(),
+		"fmt": img.get_format(),
+	}
+
+## Makes sure every pack folder has a row in song_paks. Must run before songs
+## are processed, because the song upsert looks the pack up by folder name.
+## Packs already in the table are left alone unless rescan is true (imported
+## packs never change in place), which avoids re-decoding their art every launch.
+func _sync_paks(rescan: bool) -> void:
+	var db = SessionManager.library_db
+	var known := {}
+	if db.query("SELECT pak_filename FROM song_paks"):
+		for row in db.query_result:
+			known[String(row["pak_filename"]).to_lower()] = true
+	for pak_folder in _list_subdirs(PAK_DIRECTORY_PATH):
+		if known.has(pak_folder.to_lower()) and not rescan:
 			continue
-		var catalog_loading = catalog_loading_scene.instantiate()
-		add_child(catalog_loading)
-		var loading_label: Label = catalog_loading.get_node("%Label")
-		var loading_bar: ProgressBar = catalog_loading.get_node("%ProgressBar")
-
-		# ── Phase 1: Scan folders and check hashes ──
-		loading_label.text = "Scanning song folders…"
-		loading_bar.indeterminate = true
-
-		var db = SessionManager.library_db
-
-		var existing_hashes: Dictionary = {} # folder_id -> { resource_hash, midi_hash }
-		if db.query("SELECT folder_id, resource_hash, midi_hash FROM songs"):
-			for row in db.query_result:
-				existing_hashes[row["folder_id"]] = row
-
-		var total_folders := 0
-		var work_list: Array = []
-		dir.list_dir_begin()
-		var folder_name = dir.get_next()
-		while folder_name != "":
-			if dir.current_is_dir() and not folder_name.begins_with("."):
-				total_folders += 1
-				var file_path = get_song_file_path(folder_name)
-				var file_exists = FileAccess.file_exists(file_path)
-				var resource_hash = null
-				if file_exists:
-					# Check to see if all audio track files exist
-					# and clear the file path if not.
-					# This will change the resource hash, forcing a rescan.
-					var song_data = ResourceLoader.load(file_path) as SongData
-					var file_changed := false
-					if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.click_track)):
-						song_data.click_track = ""
-						file_changed = true
-					if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.preview_audio)):
-						song_data.preview_audio = ""
-						file_changed = true
-					if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.selection_audio)):
-						song_data.selection_audio = "res://assets/transition.mp3"
-						file_changed = true
-					for i in song_data.tracks.size():
-						var track = song_data.tracks[i] as SongTrackData
-						if not FileAccess.file_exists(ResourceUID.ensure_path(track.audio_file)):
-							print("Track %s: Audio file not found!" % track.midi_track_name)
-							track.audio_file = ""
-							file_changed = true
-					if file_changed:
-						ResourceSaver.save(song_data)
-
-					resource_hash = FileAccess.get_md5(file_path)
-				var prev = existing_hashes.get(folder_name, {})
-				var is_new = prev.is_empty()
-				var hash_changed = rescan or is_new or prev.get("resource_hash") != resource_hash
-				if hash_changed:
-					work_list.append({
-						"folder": folder_name,
-						"file_exists": file_exists,
-						"resource_hash": resource_hash,
-						"is_new": is_new,
-						"prev_midi_hash": prev.get("midi_hash"),
-					})
-			folder_name = dir.get_next()
-		dir.list_dir_end()
-
-		print("Scan complete: %d folders found, %d need processing." % [total_folders, work_list.size()])
-
-		# ── Phase 2: Process only changed songs ──
-		if work_list.is_empty():
-			loading_label.text = "Library is up to date."
+		var pak_name := pak_folder
+		var banner := {}
+		var cover := {}
+		var pak_resource_path := PAK_DIRECTORY_PATH.path_join(pak_folder + ".tres")
+		if FileAccess.file_exists(pak_resource_path):
+			var pak := ResourceLoader.load(pak_resource_path) as SynRoadSongPak
+			if pak:
+				if not pak.pak_name.strip_edges().is_empty():
+					pak_name = pak.pak_name.strip_edges()
+				banner = _load_pak_art(pak.pak_banner_image)
+				cover = _load_pak_art(pak.pak_default_cover)
 		else:
-			loading_bar.indeterminate = false
-			loading_bar.min_value = 0
-			loading_bar.max_value = work_list.size()
-			loading_bar.value = 0
-			for i in work_list.size():
-				var item = work_list[i]
-				loading_label.text = "Processing song %d / %d: %s" % [i + 1, work_list.size(), item.folder]
-				loading_bar.value = i
-				await get_tree().process_frame
-				process_song(item)
-			loading_bar.value = work_list.size()
+			push_warning("Pack folder %s has no %s.tres; using the folder name." % [pak_folder, pak_folder])
+		if not db.query_with_bindings(QUERY_UPSERT_PAK, [
+				pak_folder, pak_name, PAK_FORMAT_VERSION,
+				banner.get("data"), banner.get("width"), banner.get("height"), banner.get("fmt"),
+				cover.get("data"), cover.get("width"), cover.get("height"), cover.get("fmt")]):
+			printerr("Failed to save pack %s: %s" % [pak_folder, db.error_message])
 
-		# Refresh catalog
-		if not db.query("%s %s;" % [QUERY_BASE, ORDER_DEFAULT]):
-			printerr(db.error_message)
-		_song_catalog = db.query_result
-		for i in range(_song_catalog.size()):
-			song_indices[_song_catalog[i]["folder_id"]] = i
+func scan_for_songs(rescan := false):
+	var catalog_loading = catalog_loading_scene.instantiate()
+	add_child(catalog_loading)
+	var loading_label: Label = catalog_loading.get_node("%Label")
+	var loading_bar: ProgressBar = catalog_loading.get_node("%ProgressBar")
 
-		catalog_loading.queue_free()
+	# ── Phase 1: Scan folders and check hashes ──
+	loading_label.text = "Scanning song folders…"
+	loading_bar.indeterminate = true
+
+	var db = SessionManager.library_db
+
+	var existing_hashes: Dictionary = {} # folder_id -> { resource_hash, midi_hash }
+	if db.query("SELECT folder_id, resource_hash, midi_hash FROM songs"):
+		for row in db.query_result:
+			existing_hashes[row["folder_id"]] = row
+
+	var folder_ids := _collect_song_folder_ids()
+	var total_folders := folder_ids.size()
+	var work_list: Array = []
+	for folder_name in folder_ids:
+		var file_path = get_song_file_path(folder_name)
+		var file_exists = FileAccess.file_exists(file_path)
+		var resource_hash = null
+		if file_exists:
+			# Check to see if all audio track files exist
+			# and clear the file path if not.
+			# This will change the resource hash, forcing a rescan.
+			var song_data = ResourceLoader.load(file_path) as SongData
+			var file_changed := false
+			if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.click_track)):
+				song_data.click_track = ""
+				file_changed = true
+			if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.preview_audio)):
+				song_data.preview_audio = ""
+				file_changed = true
+			if not FileAccess.file_exists(ResourceUID.ensure_path(song_data.selection_audio)):
+				song_data.selection_audio = "res://assets/transition.mp3"
+				file_changed = true
+			for i in song_data.tracks.size():
+				var track = song_data.tracks[i] as SongTrackData
+				if not FileAccess.file_exists(ResourceUID.ensure_path(track.audio_file)):
+					print("Track %s: Audio file not found!" % track.midi_track_name)
+					track.audio_file = ""
+					file_changed = true
+			if file_changed:
+				ResourceSaver.save(song_data)
+
+			resource_hash = FileAccess.get_md5(file_path)
+		var prev = existing_hashes.get(folder_name, {})
+		var is_new = prev.is_empty()
+		var hash_changed = rescan or is_new or prev.get("resource_hash") != resource_hash
+		if hash_changed:
+			work_list.append({
+				"folder": folder_name,
+				"file_exists": file_exists,
+				"resource_hash": resource_hash,
+				"is_new": is_new,
+				"prev_midi_hash": prev.get("midi_hash"),
+			})
+
+	print("Scan complete: %d folders found, %d need processing." % [total_folders, work_list.size()])
+
+	# Pack rows must exist before their songs are upserted.
+	_sync_paks(rescan)
+
+	# ── Phase 2: Process only changed songs ──
+	if work_list.is_empty():
+		loading_label.text = "Library is up to date."
+	else:
+		loading_bar.indeterminate = false
+		loading_bar.min_value = 0
+		loading_bar.max_value = work_list.size()
+		loading_bar.value = 0
+		for i in work_list.size():
+			var item = work_list[i]
+			loading_label.text = "Processing song %d / %d: %s" % [i + 1, work_list.size(), item.folder]
+			loading_bar.value = i
+			await get_tree().process_frame
+			process_song(item)
+		loading_bar.value = work_list.size()
+
+	# Refresh catalog
+	if not db.query("%s %s;" % [QUERY_BASE, ORDER_DEFAULT]):
+		printerr(db.error_message)
+	_song_catalog = db.query_result
+	for i in range(_song_catalog.size()):
+		song_indices[_song_catalog[i]["folder_id"]] = i
+
+	catalog_loading.queue_free()
 
 #region Ingest
 ## Processes a single song folder that was flagged as changed during the scan phase.
@@ -270,6 +374,9 @@ func process_song(scan_info: Dictionary):
 		var file_path = get_song_file_path(folder_name)
 		song_data = ResourceLoader.load(file_path) as SongData
 		upsert_dict.merge(_extract_songdata_meta(song_data))
+		var pak_folder := get_pak_folder(folder_name)
+		if not pak_folder.is_empty():
+			upsert_dict["pak_filename"] = pak_folder # v_song_upsert links this to song_paks
 		db.insert_row(song_insert_view, upsert_dict) # if the row exists, this will update it
 	else:
 		upsert_dict["files_ok"] = 0

@@ -70,6 +70,7 @@ void fragment() {
     vec3 active_col = mix(on_color, peak_color, tip_factor * step(0.001, val));
 
     ALBEDO = base_albedo;
+	ALPHA = 1.;
     ROUGHNESS = roughness;
     METALLIC = metallic;
     EMISSION = mix(active_col, off_color, mask) * seg_mask * emission_strength;
