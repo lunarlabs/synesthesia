@@ -843,10 +843,10 @@ metadata/_edit_horizontal_guides_ = [360.0]
 visible = false
 script = ExtResource("4_kut27")
 
-[node name="Cylinder" parent="select-bg" index="1" unique_id=1951662765]
+[node name="Cylinder" parent="select-bg" index="1" unique_id=1678050740]
 surface_material_override/0 = SubResource("ShaderMaterial_j3pel")
 
-[node name="Tetrahedron" parent="select-bg" index="2" unique_id=1278019124]
+[node name="Tetrahedron" parent="select-bg" index="2" unique_id=1353510694]
 layers = 2
 surface_material_override/0 = SubResource("StandardMaterial3D_rg2ib")
 

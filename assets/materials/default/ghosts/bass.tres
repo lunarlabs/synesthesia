@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://5eckf16aom68"]
+
+[ext_resource type="Shader" uid="uid://bkqtr7bplvp8v" path="res://assets/shaders/ghost_note.gdshader" id="1_ntkjn"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ntkjn")
+shader_parameter/instrument_color = Color(0.12941177, 0.2509804, 1, 1)

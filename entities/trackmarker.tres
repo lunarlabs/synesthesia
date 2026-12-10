@@ -13,6 +13,9 @@ offsets = PackedFloat32Array(0.28611112, 0.9583333)
 colors = PackedColorArray(0, 0, 0, 1, 1.353256, 1.353256, 1.353256, 1)
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_jag31"]
+noise_type = 2
+cellular_distance_function = 1
+cellular_return_type = 6
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_sxsnm"]
 noise = SubResource("FastNoiseLite_jag31")

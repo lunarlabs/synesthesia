@@ -12,8 +12,8 @@ var _blasted: bool = false
 var blasted: bool:
 	get: return _blasted
 
-var capsule_material: BaseMaterial3D
-var ghost_material: BaseMaterial3D
+var capsule_material: Material
+var ghost_material: Material
 
 func _ready():
 	_blasted = false
@@ -23,7 +23,7 @@ func _ready():
 	particles.material_override = ghost_material
 	capsule.visible = !suppressed
 
-func change_material(mat: BaseMaterial3D):
+func change_material(mat: Material):
 	get_node("capsule").set_surface_override_material(0, mat)
 
 func blast(emit:bool = false):

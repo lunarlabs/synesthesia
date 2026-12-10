@@ -3,12 +3,12 @@ extends Node3D
 
 #TODO: fix the color assignments, don't make them fullbright (keep ps4/CroCru or use ps2 theme??)
 static var INSTRUMENTS = [
-	["Drums", Color(0.8, 0.1, 1), "uid://bx04vawou1p2o", "uid://w401c706l7dq"],
-	["Bass", Color(0.129, 0.25, 1), "uid://dmfgawpqalfv3", "uid://b7mxrnn681i7t"],
-	["Guitar", Color(1, 0.1, 0.1), "uid://bihm6tbkft235", "uid://5qhhjlqiksto"],
-	["Synth", Color(1, .8, .1), "uid://d01i5nlpc34dy", "uid://dtebx5wg367bw"],
-	["Vocals", Color(0.1, 1, 0.2), "uid://bdeui16xuol6", "uid://5vj1puwyti0d"],
-	["FX", Color(0.1, .9, 1), "uid://dym0vwrypvoco", "uid://bpjy82igjyw2q"],
+	["Drums", Color(0.8, 0.1, 1), "uid://bx04vawou1p2o", "uid://df7ktpfc0138r"],
+	["Bass", Color(0.129, 0.25, 1), "uid://dmfgawpqalfv3", "uid://5eckf16aom68"],
+	["Guitar", Color(1, 0.1, 0.1), "uid://bihm6tbkft235", "uid://blo3f5i3du2be"],
+	["Synth", Color(1, .8, .1), "uid://d01i5nlpc34dy", "uid://dejfmhnsg1apo"],
+	["Vocals", Color(0.1, 1, 0.2), "uid://bdeui16xuol6", "uid://s6chkmd0dlc4"],
+	["FX", Color(0.1, .9, 1), "uid://dym0vwrypvoco", "uid://crgfai6mje0ig"],
 ]
 const MISBLAST_SCENE: PackedScene = preload("res://entities/misblast.tscn")
 const BLASTING_VOLUME = -3.0
@@ -25,8 +25,8 @@ var track_data: GameplayTrackData
 var lane_tint: Color
 var audio_file: String
 var instrument: int
-var instrument_note_material: StandardMaterial3D
-var instrument_ghost_material: StandardMaterial3D
+var instrument_note_material: Material
+var instrument_ghost_material: Material
 var length_per_beat: float = STANDARD_LENGTH_PER_BEAT
 var note_nodes: Array[SynRoadNote] = []
 var measure_nodes: Array[Node3D]
@@ -79,9 +79,15 @@ signal note_hit(timing: float)
 func _enter_tree():
 	rails = get_node("Rails") as MultiMeshInstance3D
 	lane_tint = INSTRUMENTS[instrument][1] as Color
-	instrument_note_material = load(INSTRUMENTS[instrument][2]) as StandardMaterial3D
-	instrument_ghost_material = load(INSTRUMENTS[instrument][3]) as StandardMaterial3D
-	rails.material_override = instrument_ghost_material
+	var rail_material = StandardMaterial3D.new()
+	rail_material.albedo_color = lane_tint
+	rail_material.emission_enabled = true
+	rail_material.emission = lane_tint
+	rail_material.emission_energy_multiplier = 2.5
+	rail_material.roughness = 0.34
+	instrument_note_material = load(INSTRUMENTS[instrument][2]) as Material
+	instrument_ghost_material = load(INSTRUMENTS[instrument][3]) as Material
+	rails.material_override = rail_material
 	song_node = get_parent() as SynRoadSong
 	conductor = song_node.get_node("Conductor")
 	print("track %d instantiating rails" % track_index)
