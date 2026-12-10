@@ -61,9 +61,6 @@ albedo_color = Color(1.0789914, 1.0789914, 1.0789914, 1)
 albedo_texture = ExtResource("3_2ivja")
 billboard_mode = 3
 billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_hjeaj"]
 material = SubResource("StandardMaterial3D_6wqo1")
@@ -102,9 +99,6 @@ vertex_color_is_srgb = true
 albedo_texture = ExtResource("4_1e67b")
 billboard_mode = 3
 billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
-particles_anim_loop = false
 
 [sub_resource type="QuadMesh" id="QuadMesh_g8myr"]
 material = SubResource("StandardMaterial3D_byq8c")
@@ -192,10 +186,10 @@ mesh = SubResource("PlaneMesh_1e67b")
 
 [node name="Gate" parent="." unique_id=215747972 instance=ExtResource("5_nos5s")]
 
-[node name="GateHalo" parent="Gate/LeftGate" parent_id_path=PackedInt32Array(215747972, 2059326478) index="0" unique_id=1379896786]
+[node name="GateHalo" parent="Gate/LeftGate" parent_id_path=PackedInt32Array(215747972, 426282500) index="0" unique_id=1667960537]
 surface_material_override/0 = SubResource("ShaderMaterial_1e67b")
 
-[node name="GateHalo_001" parent="Gate/RightGate" parent_id_path=PackedInt32Array(215747972, 1630252098) index="0" unique_id=1365923722]
+[node name="GateHalo_001" parent="Gate/RightGate" parent_id_path=PackedInt32Array(215747972, 1112765038) index="0" unique_id=915849529]
 surface_material_override/0 = SubResource("ShaderMaterial_1e67b")
 
 [node name="FinishPlane" type="MeshInstance3D" parent="." unique_id=1480233852]

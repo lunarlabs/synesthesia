@@ -15,4 +15,6 @@ dest_files=["res://.godot/imported/equalizer_24dp_E3E3E3_FILL0_wght300_GRAD0_ops
 base_scale=1.0
 saturation=1.0
 color_map={}
+fix_alpha_border=false
+premult_alpha=false
 compress=true

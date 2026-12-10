@@ -9,6 +9,24 @@ render_priority = 0
 shader = ExtResource("2_ocuee")
 shader_parameter/off_color = Color(0, 0, 0, 1)
 shader_parameter/on_color = Color(1, 1, 1, 1)
+shader_parameter/peak_color = Color(1, 0.3, 0.85, 1)
+shader_parameter/peak_band_width = 0.04
+shader_parameter/emission_strength = 1.5
+shader_parameter/base_albedo = Color(0.05, 0.05, 0.05, 1)
+shader_parameter/roughness = 0.5
+shader_parameter/metallic = 0.0
+shader_parameter/gain = 1.0
+shader_parameter/noise_floor = 0.01
+shader_parameter/curve_power = 1.0
+shader_parameter/edge_softness = 1.0
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/flip_x = false
+shader_parameter/invert_y = false
+shader_parameter/mirror_from_center = false
+shader_parameter/segment_count = 0
+shader_parameter/segment_gap = 0.15
+shader_parameter/channel_index = 0
 
 [sub_resource type="BoxMesh" id="BoxMesh_a7anv"]
 material = SubResource("ShaderMaterial_vqcuo")
