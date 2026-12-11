@@ -2,7 +2,7 @@ extends Node
 
 const CONFIG_FILE_PATH = "user://synroad.cfg"
 const LIBRARY_DB_VERSION = 2
-const PLAYER_DB_VERSION = 1
+const PLAYER_DB_VERSION = 2
 const LIBRARY_DB_PATH = "user://library.db"
 const LIBRARY_RES_DB_PATH = "user://library_res.db"
 const PLAYER_DB_PATH = "user://player.db"
@@ -120,9 +120,32 @@ func _update_player_db(current_version: int) -> bool:
 	for v in range(current_version + 1, PLAYER_DB_VERSION + 1):
 		print("Applying migration to version %d..." % v)
 		match v:
-			# Example:
-			# 2:
-			# 	if not _player_db.query("ALTER TABLE..."): return false
+			2:
+				var migration = """
+					BEGIN TRANSACTION;
+					PRAGMA defer_foreign_keys = ON;
+					UPDATE "player_records"
+					SET "track_reset" = CASE "track_reset"
+						WHEN 12 THEN 11
+						WHEN 10 THEN 9
+						WHEN 8 THEN 7
+						ELSE "track_reset"
+					END
+					WHERE "track_reset" IN (12, 10, 8);
+					UPDATE "track_resets"
+					SET "reset_len" = CASE "reset_len"
+						WHEN 12 THEN 11
+						WHEN 10 THEN 9
+						WHEN 8 THEN 7
+						ELSE "reset_len"
+					END
+					WHERE "reset_len" IN (12, 10, 8);
+					COMMIT;
+				"""
+				if not _player_db.query(migration):
+					printerr("Player database migration to version 2 failed: %s" % _player_db.error_message)
+					_player_db.query("ROLLBACK;")
+					return false
 			_:
 				printerr("No migration defined for version %d" % v)
 				return false
@@ -338,14 +361,15 @@ func record_song_result(midi_hash: String, song_stats: SongResult):
 
 	var success = SessionManager.player_db.insert_row("player_records", insert_row)
 	if not success:
-		printerr(SessionManager.player_db.error_message)
+		push_error(SessionManager.player_db.error_message)
+		printerr(insert_row)
 
 @warning_ignore("unused_parameter")
 func get_song_best_record(midi_hash: String, difficulty: int) -> SongResult:
 	var result = SongResult.new()
 	var success = SessionManager.player_db.query_with_bindings("SELECT * FROM v_bests WHERE midi_hash = ? AND difficulty = ?", [midi_hash, difficulty])
 	if not success:
-		printerr(SessionManager.player_db.error_message)
+		push_error(SessionManager.player_db.error_message)
 		return result
 	if SessionManager.player_db.query_result.size() == 0:
 		return result

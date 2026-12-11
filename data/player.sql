@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 
 -- lookup tables
 DROP TABLE IF EXISTS "ranks";
@@ -82,7 +82,7 @@ INSERT INTO "timing_modifiers" ("timing_name")
 VALUES ('Loose'), ('Normal'), ('Strict');
 
 INSERT INTO "track_resets" ("reset_len", "reset_name")
-VALUES (12, 'Normal'), (10, 'Fast Reset 1'), (8, 'Fast Reset 2');
+VALUES (11, 'Normal'), (9, 'Fast Reset 1'), (7, 'Fast Reset 2');
 
 CREATE INDEX "idx_player_pb" ON "player_records" ("midi_hash", "difficulty");
 
