@@ -74,7 +74,7 @@ signal track_activated(phrase_score_value: int, start_measure: int)
 signal streak_broken
 signal inactive_phrase_missed()
 signal active_phrase_missed(phrase_score_value: int)
-signal note_hit(timing: float)
+signal note_hit(timing: float, is_phrase_note: bool)
 
 func _enter_tree():
 	rails = get_node("Rails") as MultiMeshInstance3D
@@ -202,8 +202,6 @@ func _process_autoblast(current_time: float):
 						var lane = track_data.note_map.values()[note_idx]
 						song_node._targets[lane].flash()
 						note_node.blast(true)
-						# WARN: Emitting this signal triggers UI text updates in song.gd (_on_note_hit). Updating text meshes is expensive. Doing this inside a loop for multiple notes in the same frame will cause significant frame time spikes (stutter).
-						note_hit.emit(0.0) # perfect timing
 						song_node.change_track_volume(track_index, BLASTING_VOLUME)
 						phrase_notes_blasted += 1
 						
@@ -218,6 +216,8 @@ func _process_autoblast(current_time: float):
 							song_node._update_closest_track_marker_cache()
 #							print("Track %d started phrase %d (blasted note idx %d)" % [track_index, current_phrase_index, note_idx])
 							marker.hide()
+						# WARN: Emitting this signal triggers UI text updates in song.gd (_on_note_hit). Updating text meshes is expensive. Doing this inside a loop for multiple notes in the same frame will cause significant frame time spikes (stutter).
+						note_hit.emit(0.0, true) # perfect timing
 			
 			next_note_idx += 1
 			
@@ -281,12 +281,13 @@ func try_blast(lane_index: int, specific_time: float = -1.0):
 				return # Don't double-blast
 			next_note_idx_per_lane[lane_index] += 1
 			note_node.blast(true)
-			note_hit.emit(time_offset)
 			song_node.change_track_volume(track_index, BLASTING_VOLUME)
 			if current_phrase_index >= track_data.phrase_note_indices.size():
+				note_hit.emit(time_offset, false)
 				return
-			if target_note_index == track_data.phrase_note_indices[current_phrase_index][phrase_notes_blasted]:
-				phrase_notes_blasted += 1
+			var is_phrase_note = phrase_notes_blasted < track_data.phrase_note_indices[current_phrase_index].size() \
+				and target_note_index == track_data.phrase_note_indices[current_phrase_index][phrase_notes_blasted]
+			if is_phrase_note:
 				if !blasting_phrase:
 					started_phrase.emit(
 						track_data.phrase_note_counts[current_phrase_index],
@@ -296,6 +297,9 @@ func try_blast(lane_index: int, specific_time: float = -1.0):
 					blasting_phrase = true
 					song_node._update_closest_track_marker_cache()
 					marker.hide()
+			note_hit.emit(time_offset, is_phrase_note)
+			if is_phrase_note:
+				phrase_notes_blasted += 1
 				if phrase_notes_blasted >= track_data.phrase_note_counts[current_phrase_index]:
 					activate(current_phrase_index)
 					phrase_notes_blasted = 0

@@ -36,6 +36,7 @@ func _rebuild_song_tree() -> void:
 			pak_name = row["pak_name"]
 			branch = tree.create_item(root)
 			branch.set_text(0, pak_name)
+			branch.set_selectable(0, false)
 		var song_item = tree.create_item(branch)
 		var full_name: String = "%s %s" % [row["title"], row["sub_title"]] if row["sub_title"]\
 			else row["title"]

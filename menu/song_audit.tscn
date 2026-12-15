@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cq2j1hoe3pbb1"]
 
 [ext_resource type="Script" uid="uid://wlspwp1axahj" path="res://menu/song_audit.gd" id="1_wnduy"]
+[ext_resource type="Script" uid="uid://coa7u003kgarl" path="res://menu/difficulty_graph.gd" id="2_ui28l"]
 
 [sub_resource type="FontVariation" id="FontVariation_voan6"]
 variation_opentype = {
@@ -18,6 +19,8 @@ font = SubResource("FontVariation_voan6")
 font_size = 48
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_3xd07"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_5caty"]
 
 [node name="SongAudit" type="Control" unique_id=2052430131]
 layout_mode = 3
@@ -80,41 +83,66 @@ hide_root = true
 
 [node name="BackButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/LeftSide" unique_id=1563344178]
 layout_mode = 2
-text = "Return to Song Select"
+text = "MENU_EXIT_TO_SONG_SELECT"
 
 [node name="RightSide" type="VBoxContainer" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer" unique_id=767761726]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=431212694]
+[node name="SongDataLabel" type="Label" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1301885075]
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+text = "No song selected"
+vertical_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=443104762]
 layout_mode = 2
 
-[node name="Button" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/HBoxContainer" unique_id=782265072]
+[node name="DifficultySelect" type="HBoxContainer" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=431212694]
+layout_mode = 2
+
+[node name="BeginnerButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=782265072]
 layout_mode = 2
 disabled = true
 toggle_mode = true
 button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_96"
 
-[node name="Button2" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/HBoxContainer" unique_id=1110205308]
+[node name="BasicButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=1110205308]
 layout_mode = 2
 disabled = true
 toggle_mode = true
 button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_102"
 
-[node name="Button3" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/HBoxContainer" unique_id=398534517]
+[node name="AdvancedButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=398534517]
 layout_mode = 2
 disabled = true
 toggle_mode = true
 button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_108"
 
-[node name="Button4" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/HBoxContainer" unique_id=1999861907]
+[node name="ExpertButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=1999861907]
 layout_mode = 2
 disabled = true
 toggle_mode = true
 button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_114"
+
+[node name="InstrumentSelect" type="HBoxContainer" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1654085489]
+layout_mode = 2
+
+[node name="AllTracksButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/InstrumentSelect" unique_id=1738937563]
+layout_mode = 2
+disabled = true
+toggle_mode = true
+button_group = SubResource("ButtonGroup_5caty")
+text = "MENU_OVERALL_INST"
+
+[node name="Graph" type="Control" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1358772875]
+custom_minimum_size = Vector2(0, 250)
+layout_mode = 2
+script = ExtResource("2_ui28l")
 
 [connection signal="id_pressed" from="CanvasLayer/PanelContainer/VBoxContainer/MenuBar/CatalogMenu" to="." method="_on_catalog_menu_id_pressed"]
 [connection signal="pressed" from="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/LeftSide/BackButton" to="." method="_on_back_button_pressed"]

@@ -1,7 +1,7 @@
 extends Node
 
 const CONFIG_FILE_PATH = "user://synroad.cfg"
-const LIBRARY_DB_VERSION = 2
+const LIBRARY_DB_VERSION = 3
 const PLAYER_DB_VERSION = 2
 const LIBRARY_DB_PATH = "user://library.db"
 const LIBRARY_RES_DB_PATH = "user://library_res.db"

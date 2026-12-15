@@ -432,6 +432,7 @@ func debug_info() -> String:
 func _on_started_phrase(phrase_score_value: int, start_measure: int, measure_count: int):
 	_phrase_started_this_measure = true
 	streak += 1
+	_current_phrase_notes_hit = 0
 	lbl_phrase_value.text = "%d" % (min(streak, MAX_COMBO_MULTIPLIER))
 	lbl_streak.text = "x%d" % min(streak, MAX_COMBO_MULTIPLIER)
 	lbl_phrase_val_total.text = "%d" % (phrase_score_value * min(streak, MAX_COMBO_MULTIPLIER))
@@ -728,14 +729,15 @@ func _hide_fast_slow_label():
 	lbl_fast_slow.remove_theme_color_override("font_color")
 	lbl_fast_slow.text = ""
 
-func _on_note_hit(offset: float):
-	_current_phrase_notes_hit += 1
-	if _note_hit_tween:
-		_note_hit_tween.kill()
-	_note_hit_tween = create_tween()
-	lbl_phrase_value.text = "%d" % (_current_phrase_notes_hit * min(streak, MAX_COMBO_MULTIPLIER))
-	lbl_phrase_value.scale = Vector2(1.25, 1.25)
-	_note_hit_tween.tween_property(lbl_phrase_value, "scale", Vector2(1.0, 1.0), 0.1)
+func _on_note_hit(offset: float, is_phrase_note: bool):
+	if is_phrase_note:
+		_current_phrase_notes_hit += 1
+		if _note_hit_tween:
+			_note_hit_tween.kill()
+		_note_hit_tween = create_tween()
+		lbl_phrase_value.text = "%d" % (_current_phrase_notes_hit * min(streak, MAX_COMBO_MULTIPLIER))
+		lbl_phrase_value.scale = Vector2(1.25, 1.25)
+		_note_hit_tween.tween_property(lbl_phrase_value, "scale", Vector2(1.0, 1.0), 0.1)
 	_max_hit_offset = max(_max_hit_offset, offset)
 	_min_hit_offset = min(_min_hit_offset, offset)
 	_avg_hit_offset = ((_avg_hit_offset * _notes_hit_count) + offset) / (_notes_hit_count + 1)

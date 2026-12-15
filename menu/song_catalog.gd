@@ -15,6 +15,7 @@ enum ClearStatus {
 	PERFECT,
 	}
 
+static var DIFFICULTY_ALGO_VERSION = 2 # Update this whenever you change how difficulties are calculated
 static var CATALOG_JSON_PATH = "user://song_catalog.json"
 static var DIFFICULTY_DETAILS_JSON_PATH = "user://song_difficulty_details.json"
 static var SONG_DIRECTORY_PATH = "user://song"
@@ -115,7 +116,7 @@ static var QUERY_PREVIEW_FILE = """SELECT preview_filename FROM songs"""
 static var FILTER_FOLDER = """folder_id = ?"""
 static var FILTER_DIFFICULTY = """difficulty_offset = ?"""
 static var FILTER_FOLDER_DIFFICULTY = """folder_id = ? AND difficulty_offset = ?"""
-static var FILTER_BETWEEN_BPM = """bpm BETWEEN ? AND ?"""
+static var FILTER_BETWEEN_BPM = """bpm >= ? AND bpm < ?"""
 static var FILTER_BETWEEN_RATING = """difficulty_rating >= ? AND difficulty_rating < ?"""
 static var FILTER_SOURCE = """source_name = ?"""
 static var FILTER_GENRE = """genre = ?"""
@@ -154,7 +155,9 @@ class DetailedDifficultyInfo:
 	var phrase_raw_difficulties: Array[PackedFloat32Array]
 	var track_avg_raw_difficulties: PackedFloat32Array
 	var track_max_phrase_difficulties: PackedFloat32Array
-	var avg_raw_difficulty: float
+	var mean_measure_difficulty: float
+	var max_measure_difficulty: float
+	var blended_difficulty: float
 
 ## Folder IDs identify a song in the database and everywhere else in the game.
 ## A standalone song uses its bare folder name ("MySong"); a song that belongs
@@ -403,7 +406,7 @@ func process_song(scan_info: Dictionary):
 					var row = {
 						"song_folder": folder_name,
 						"difficulty_offset": i,
-						"difficulty_rating": ddi.avg_raw_difficulty,
+						"difficulty_rating": ddi.blended_difficulty,
 						"details_json": JSON.stringify(_difficulty_info_to_json(ddi))
 					}
 					difficulty_rows.append(row)
@@ -526,7 +529,9 @@ func _calculate_detailed_difficulty(track_maps: Array, song_data: SongData) -> D
 			max_measure_difficulty = max(max_measure_difficulty, measure_difficulty)
 			active_measures += 1
 	var mean_measure_difficulty = total_avg / float(max(active_measures, 1))
-	ddi.avg_raw_difficulty = mean_measure_difficulty + MEAN_MAX_BLEND_LAMBDA * (
+	ddi.mean_measure_difficulty = mean_measure_difficulty
+	ddi.max_measure_difficulty = max_measure_difficulty
+	ddi.blended_difficulty = mean_measure_difficulty + MEAN_MAX_BLEND_LAMBDA * (
 		max_measure_difficulty - mean_measure_difficulty)
 	return ddi
 
@@ -649,11 +654,12 @@ func _difficulty_info_to_json(ddi: DetailedDifficultyInfo) -> Dictionary:
 	assert(ddi.track_avg_raw_difficulties.size() == ddi.track_note_counts.size())
 
 	var dict := {
+		"algo_version": DIFFICULTY_ALGO_VERSION,
 		"track_note_counts": Array(ddi.track_note_counts),
 		"measure_note_counts": [],
 		"phrase_raw_difficulties": [],
 		"track_avg_raw_difficulties": Array(ddi.track_avg_raw_difficulties),
-		"avg_raw_difficulty": ddi.avg_raw_difficulty
+		"avg_raw_difficulty": ddi.mean_measure_difficulty
 	}
 
 	for i in range(ddi.measure_note_counts.size()):
@@ -700,7 +706,7 @@ func _difficulty_info_from_json(dict: Dictionary) -> DetailedDifficultyInfo:
 	ddi.track_avg_raw_difficulties = tard
 
 	# Overall average
-	ddi.avg_raw_difficulty = float(dict.get("avg_raw_difficulty", 0.0))
+	ddi.mean_measure_difficulty = float(dict.get("avg_raw_difficulty", 0.0))
 
 	return ddi
 #endregion
