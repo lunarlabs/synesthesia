@@ -40,6 +40,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/mode=4
 window/size/borderless=true
+window/vsync/vsync_mode=2
 
 [editor]
 

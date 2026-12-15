@@ -659,7 +659,10 @@ func _difficulty_info_to_json(ddi: DetailedDifficultyInfo) -> Dictionary:
 		"measure_note_counts": [],
 		"phrase_raw_difficulties": [],
 		"track_avg_raw_difficulties": Array(ddi.track_avg_raw_difficulties),
-		"avg_raw_difficulty": ddi.mean_measure_difficulty
+		"track_max_phrase_difficulties": Array(ddi.track_max_phrase_difficulties),
+		"mean_raw_difficulty": ddi.mean_measure_difficulty,
+		"max_raw_difficulty": ddi.max_measure_difficulty,
+		"blended_difficulty": ddi.blended_difficulty,
 	}
 
 	for i in range(ddi.measure_note_counts.size()):
@@ -819,7 +822,7 @@ func make_menu_structure():
 	if result_is_empty or not success or min_bpm == null or max_bpm == null:
 		return
 	var min_bucket = int(floor(min_bpm / float(BPM_BUCKET_SIZE)))
-	var max_bucket = int(ceil(max_bpm / float(BPM_BUCKET_SIZE)))
+	var max_bucket = int(ceil(max_bpm / float(BPM_BUCKET_SIZE))) + 1
 	var num_buckets = max_bucket - min_bucket
 	var buckets = []
 	for i in range(num_buckets):

@@ -290,7 +290,7 @@ func get_note_map_from_track(track: int, difficulty_offset: int) -> Dictionary[f
 				note_map[beat_position] = lane_idx
 	note_map.sort()
 	if note_map.size() == 0:
-		push_warning("No valid notes found in track %d with difficulty offset %d." % [track, difficulty_offset])
+		print("No valid notes found in track %d with difficulty offset %d." % [track, difficulty_offset])
 	@warning_ignore("integer_division")
 	print("Loaded note map %d in %d ms" % [track, (Time.get_ticks_usec() - time_start) / 1000])
 	return note_map
