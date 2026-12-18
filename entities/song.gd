@@ -23,7 +23,6 @@ const GAME_ROTATION := Vector3(-27.5, 0.0, 0.0)
 const MAX_COMBO_MULTIPLIER := 4
 const CHUNK_LOAD_RANGE_FORWARD = 5
 const CHUNK_UNLOAD_RANGE_BEHIND = 2
-const TRACK_COUNT_TEMP := 6
 const TARGET_MOVE_TIME := 0.15
 const CAMERA_MOVE_TIME := 0.25
 
@@ -123,7 +122,7 @@ func _ready():
 	_jump_assist = manager_node.jump_assist
 	_playhead_speed = - (length_per_beat / seconds_per_beat)
 	_targets = [%TargetLeft, %TargetCenter, %TargetRight]
-	_track_marker_measures.resize(TRACK_COUNT_TEMP) # Initialize cache for 6 instrument tracks
+	_track_marker_measures.resize(manager_node.track_data.size())
 	for i in manager_node.track_data.size():
 		print("instantiating track %d" % i)
 		var newTrack = TRACK_SCENE.instantiate() as SynRoadTrack
@@ -292,7 +291,6 @@ func start_song():
 	%Conductor.new_measure.emit(0)
 	_cached_active_track_node = tracks[active_track]
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	# TODO: Replace w/ single call to synchronized audio player
 	asp.play()
 	%Conductor.is_playing = true
 	playhead.position.z = - length_per_beat * %Conductor.current_beat
@@ -342,7 +340,6 @@ func _process(delta: float):
 		RenderingServer.global_shader_parameter_set("beat", %Conductor.current_beat)
 
 		var new_active_track = active_track
-		# TODO: wrapi(active_track + dir, 0, trs.size()) for classic jump behavior
 		if !mn.autoblast and input_enabled:
 			if Input.is_action_just_pressed("track_next"):
 				new_active_track = _jump_track(1) if _jump_assist else wrapi(active_track + 1, 0, tracks.size())
@@ -406,7 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("note_center"):
 			_targets[1].flash()
 			_cached_active_track_node.try_blast(1, fresh_time)
-		elif Input.is_action_just_pressed("note_right"):
+		elif event.is_action_pressed("note_right"):
 			_targets[2].flash()
 			_cached_active_track_node.try_blast(2, fresh_time)
 
@@ -995,7 +992,6 @@ func _get_latest_first_note_time(measure: int) -> float:
 	return time
 
 func _update_barrier_visual() -> void:
-	# TODO: Find out what the next checkpoint is instead of using the start gate
 	if _next_checkpoint < manager_node.checkpoint_measures.size():
 		var barrier = _checkpoint_nodes[_next_checkpoint]
 		var below_threshold = streak < _barrier_threshold

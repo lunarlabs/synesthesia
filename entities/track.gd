@@ -58,7 +58,6 @@ var phrase_start_measure: int:
 			return track_data.phrase_starts[current_phrase_index]
 		return 0
 
-# TODO: Replace all calls to asp with calls to song node's synchronized audio player
 @onready var miss_sound = $MissSound as AudioStreamPlayer
 @onready var marker = $Marker as Node3D
 @onready var pfx = $Whoosh as GPUParticles3D
@@ -153,11 +152,8 @@ func _process_manual(current_time: float):
 			next_note_idx_per_lane[lane_index] += 1
 			if song_node.get_track_volume(track_index) != MUTED_VOLUME:
 				song_node.change_track_volume(track_index, MUTED_VOLUME)
-			# TODO: See if the passed note was the first note in the phrase
-			# and signal inactive_phrase_missed if it was
-			# WARN: The 'in' operator performs a linear search (O(N)) on the PackedInt32Array. Execution time scales linearly with phrase size. In a hot loop or every frame, this causes variable CPU load.
-			if current_phrase_index < track_data.phrase_starts.size() \
-			and note_idx >= track_data.phrase_note_indices[current_phrase_index][0]:
+			if current_phrase_index < track_data.phrase_first_note_indices.size() \
+			and note_idx >= track_data.phrase_first_note_indices[current_phrase_index]:
 				_advance_phrase()
 				inactive_phrase_missed.emit()
 
@@ -170,7 +166,6 @@ func _process_manual(current_time: float):
 				continue
 			if song_node.get_track_volume(track_index) != MUTED_VOLUME:
 				song_node.change_track_volume(track_index, MUTED_VOLUME)
-			# WARN: The 'in' operator performs a linear search (O(N)) on the PackedInt32Array. Execution time scales linearly with phrase size. In a hot loop or every frame, this causes variable CPU load.
 			if current_phrase_index < track_data.phrase_note_indices.size() \
 			and note_idx >= track_data.phrase_first_note_indices[current_phrase_index] \
 			and note_idx <= track_data.phrase_last_note_indices[current_phrase_index]:
@@ -194,7 +189,6 @@ func _process_autoblast(current_time: float):
 			
 			# Check if note is part of current active phrase and blast if so
 			if current_phrase_index < track_data.phrase_note_indices.size():
-				# WARN: Linear search O(N) inside a while loop. This compounds the cost significantly if multiple notes are processed in one frame.
 				if note_idx >= track_data.phrase_first_note_indices[current_phrase_index] \
 				and note_idx <= track_data.phrase_last_note_indices[current_phrase_index]:
 					var note_node = note_nodes[note_idx] as SynRoadNote
