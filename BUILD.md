@@ -1,0 +1,1 @@
+ - Do not use Blender importing for 3D assets, export to .glb files instead.
