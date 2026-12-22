@@ -763,5 +763,3 @@ func _on_album_art_file_dialog_file_selected(path: String) -> void:
 
 
 #endregion
-
-

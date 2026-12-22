@@ -10,3 +10,152 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_bn2te")
 metadata/_tab_index = 1
+
+[node name="TopBar" type="HBoxContainer" parent="." unique_id=2120742221]
+layout_mode = 2
+
+[node name="PackList" type="OptionButton" parent="TopBar" unique_id=5188478]
+layout_mode = 2
+search_bar_enabled = true
+
+[node name="Button" type="Button" parent="TopBar" unique_id=826996540]
+layout_mode = 2
+text = "Rescan"
+
+[node name="Button2" type="Button" parent="TopBar" unique_id=1177038718]
+layout_mode = 2
+text = "New Pack...
+"
+
+[node name="NameContainer" type="HBoxContainer" parent="." unique_id=1049571837]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="NameContainer" unique_id=882589258]
+layout_mode = 2
+text = "Name"
+
+[node name="TextEdit" type="TextEdit" parent="NameContainer" unique_id=938144060]
+layout_mode = 2
+size_flags_horizontal = 19
+
+[node name="ImagesContainer" type="HBoxContainer" parent="." unique_id=1918214441]
+layout_mode = 2
+
+[node name="CoverContainer" type="VBoxContainer" parent="ImagesContainer" unique_id=1039213686]
+layout_mode = 2
+
+[node name="CoverLabel" type="Label" parent="ImagesContainer/CoverContainer" unique_id=950201821]
+layout_mode = 2
+theme_type_variation = &"HeaderLarge"
+text = "Cover Art"
+
+[node name="CoverArtContainer" type="HBoxContainer" parent="ImagesContainer/CoverContainer" unique_id=278313755]
+layout_mode = 2
+
+[node name="CoverArt" type="TextureRect" parent="ImagesContainer/CoverContainer/CoverArtContainer" unique_id=1735768035]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+
+[node name="DefaultCoverPlaceholder" type="Label" parent="ImagesContainer/CoverContainer/CoverArtContainer" unique_id=1868755005]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+text = "(default)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CoverArtBrowseButton" type="Button" parent="ImagesContainer/CoverContainer/CoverArtContainer" unique_id=1209977628]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Browse..."
+
+[node name="CoverArtResetButton" type="Button" parent="ImagesContainer/CoverContainer/CoverArtContainer" unique_id=116898008]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+disabled = true
+text = "Use Default"
+
+[node name="VSeparator" type="VSeparator" parent="ImagesContainer" unique_id=1317423297]
+layout_mode = 2
+
+[node name="BannerContainer" type="VBoxContainer" parent="ImagesContainer" unique_id=969182376]
+layout_mode = 2
+
+[node name="BannerLabel" type="Label" parent="ImagesContainer/BannerContainer" unique_id=543609379]
+layout_mode = 2
+theme_type_variation = &"HeaderLarge"
+text = "Pack Banner"
+
+[node name="BannerArtContainer" type="HBoxContainer" parent="ImagesContainer/BannerContainer" unique_id=1570119498]
+layout_mode = 2
+
+[node name="BannerArt" type="TextureRect" parent="ImagesContainer/BannerContainer/BannerArtContainer" unique_id=1527657624]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+
+[node name="DefaultBannerPlaceholder" type="Label" parent="ImagesContainer/BannerContainer/BannerArtContainer" unique_id=192768181]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(256, 128)
+layout_mode = 2
+text = "(none)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BannerArtBrowseButton" type="Button" parent="ImagesContainer/BannerContainer/BannerArtContainer" unique_id=1602924224]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Browse..."
+
+[node name="BannerArtResetButton" type="Button" parent="ImagesContainer/BannerContainer/BannerArtContainer" unique_id=1271445959]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+disabled = true
+text = "Use Default"
+
+[node name="ListsContainer" type="HBoxContainer" parent="." unique_id=1795487818]
+layout_mode = 2
+size_flags_vertical = 19
+
+[node name="UngroupedContainer" type="VBoxContainer" parent="ListsContainer" unique_id=470866330]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="UngroupedLabel" type="Label" parent="ListsContainer/UngroupedContainer" unique_id=1053926287]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Ungrouped Songs"
+
+[node name="UngroupedList" type="ItemList" parent="ListsContainer/UngroupedContainer" unique_id=1422289245]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ActionButtons" type="VBoxContainer" parent="ListsContainer" unique_id=2046604177]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="AddSongButton" type="Button" parent="ListsContainer/ActionButtons" unique_id=1977012246]
+layout_mode = 2
+text = "Add"
+
+[node name="RemoveSongButton" type="Button" parent="ListsContainer/ActionButtons" unique_id=1997790075]
+layout_mode = 2
+text = "Remove"
+
+[node name="PackedSongsContainer" type="VBoxContainer" parent="ListsContainer" unique_id=979174361]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PackedSongsLabel" type="Label" parent="ListsContainer/PackedSongsContainer" unique_id=10501577]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Songs in Pack"
+
+[node name="PackedList" type="ItemList" parent="ListsContainer/PackedSongsContainer" unique_id=974378350]
+layout_mode = 2
+size_flags_vertical = 3
