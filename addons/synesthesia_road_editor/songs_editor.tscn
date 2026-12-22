@@ -33,93 +33,97 @@ text = "Rescan"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-item_count = 86
+item_count = 90
 item_0/text = "akro"
 item_1/text = "allthetime"
 item_2/text = "assault_on"
 item_3/text = "astrosight"
 item_4/text = "baldwinbros"
 item_5/text = "baseline"
-item_6/text = "blink182"
-item_7/text = "bowie"
-item_8/text = "breakforme"
-item_9/text = "bt"
-item_10/text = "btfreq"
-item_11/text = "concept"
-item_12/text = "controlyourbody"
-item_13/text = "crystal"
-item_14/text = "curve"
-item_15/text = "dalatecht"
-item_16/text = "decode_me"
-item_17/text = "dieselboy"
-item_18/text = "digitalparalysis"
-item_19/text = "donot"
-item_20/text = "dreamer"
-item_21/text = "drumnbass"
-item_22/text = "dubpistols"
-item_23/text = "endofyourworld"
-item_24/text = "energize"
-item_25/text = "entomophobia"
-item_26/text = "fear"
-item_27/text = "forcequit"
-item_28/text = "freqout"
-item_29/text = "funk"
-item_30/text = "funkydope"
-item_31/text = "garbage"
-item_32/text = "gedgrimes"
-item_33/text = "godspeed"
-item_34/text = "house"
-item_35/text = "humanlove"
-item_36/text = "impossible"
-item_37/text = "iseeyou"
-item_38/text = "jungle"
-item_39/text = "juno"
-item_40/text = "komputer"
-item_41/text = "lights"
-item_42/text = "lofi"
-item_43/text = "logan7"
-item_44/text = "luge"
-item_45/text = "magpie"
-item_46/text = "manchild"
-item_47/text = "mbm"
-item_48/text = "mekon"
-item_49/text = "moto"
-item_50/text = "muze"
-item_51/text = "necrodancer"
-item_52/text = "nodoubt"
-item_53/text = "oakenf"
-item_54/text = "orbital"
-item_55/text = "outthebox"
-item_56/text = "paparoach"
-item_57/text = "perfectbrain"
-item_58/text = "phantoms"
-item_59/text = "pink"
-item_60/text = "pod"
-item_61/text = "poddemo"
-item_62/text = "power"
-item_63/text = "qbert"
-item_64/text = "recession"
-item_65/text = "redgiant"
-item_66/text = "rockit"
-item_67/text = "rockstar"
-item_68/text = "ronisize"
-item_69/text = "rundmc"
-item_70/text = "selecta"
-item_71/text = "sgg"
-item_72/text = "shades_of_blue"
-item_73/text = "slipknot"
-item_74/text = "spastik"
-item_75/text = "supersprode"
-item_76/text = "supraspatial"
-item_77/text = "synthesized2014"
-item_78/text = "trance"
-item_79/text = "unfinished"
-item_80/text = "wayfarer"
-item_81/text = "weezer"
-item_82/text = "wetware"
-item_83/text = "why"
-item_84/text = "winner"
-item_85/text = "xlr8r"
+item_6/text = "bigshot"
+item_7/text = "blink182"
+item_8/text = "bowie"
+item_9/text = "breakforme"
+item_10/text = "bt"
+item_11/text = "btfreq"
+item_12/text = "bulletproof"
+item_13/text = "concept"
+item_14/text = "controlyourbody"
+item_15/text = "crystal"
+item_16/text = "curve"
+item_17/text = "dalatecht"
+item_18/text = "decode_me"
+item_19/text = "dieselboy"
+item_20/text = "digitalparalysis"
+item_21/text = "donot"
+item_22/text = "dreamer"
+item_23/text = "drumnbass"
+item_24/text = "dubpistols"
+item_25/text = "endofyourworld"
+item_26/text = "energize"
+item_27/text = "entomophobia"
+item_28/text = "fear"
+item_29/text = "forcequit"
+item_30/text = "freqout"
+item_31/text = "funk"
+item_32/text = "funkydope"
+item_33/text = "garbage"
+item_34/text = "gedgrimes"
+item_35/text = "genghiskhan"
+item_36/text = "godspeed"
+item_37/text = "house"
+item_38/text = "humanlove"
+item_39/text = "impossible"
+item_40/text = "iseeyou"
+item_41/text = "jungle"
+item_42/text = "juno"
+item_43/text = "komputer"
+item_44/text = "lights"
+item_45/text = "lofi"
+item_46/text = "logan7"
+item_47/text = "luge"
+item_48/text = "magpie"
+item_49/text = "manchild"
+item_50/text = "mbm"
+item_51/text = "megalovania"
+item_52/text = "mekon"
+item_53/text = "moto"
+item_54/text = "muze"
+item_55/text = "necrodancer"
+item_56/text = "nodoubt"
+item_57/text = "oakenf"
+item_58/text = "orbital"
+item_59/text = "outthebox"
+item_60/text = "paparoach"
+item_61/text = "perfectbrain"
+item_62/text = "phantoms"
+item_63/text = "pink"
+item_64/text = "pod"
+item_65/text = "poddemo"
+item_66/text = "power"
+item_67/text = "qbert"
+item_68/text = "recession"
+item_69/text = "redgiant"
+item_70/text = "rockit"
+item_71/text = "rockstar"
+item_72/text = "ronisize"
+item_73/text = "rundmc"
+item_74/text = "selecta"
+item_75/text = "sgg"
+item_76/text = "shades_of_blue"
+item_77/text = "slipknot"
+item_78/text = "spastik"
+item_79/text = "supersprode"
+item_80/text = "supraspatial"
+item_81/text = "synthesized2014"
+item_82/text = "trance"
+item_83/text = "unfinished"
+item_84/text = "wayfarer"
+item_85/text = "weezer"
+item_86/text = "wetware"
+item_87/text = "why"
+item_88/text = "winner"
+item_89/text = "xlr8r"
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=608317953]
 layout_mode = 2
@@ -161,7 +165,6 @@ horizontal_scroll_mode = 0
 
 [node name="SongEditorContainer" type="VBoxContainer" parent="VBoxContainer/RightSide/DataScrollContainer" unique_id=481043118]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -230,6 +233,28 @@ text = "Description"
 horizontal_alignment = 2
 
 [node name="DescriptionField" type="TextEdit" parent="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata" unique_id=160616167]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+wrap_mode = 1
+
+[node name="LicenseLabel" type="Label" parent="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata" unique_id=959040433]
+layout_mode = 2
+text = "License"
+horizontal_alignment = 2
+
+[node name="LicenseField" type="TextEdit" parent="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata" unique_id=374316021]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AttributionLabel" type="Label" parent="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata" unique_id=571720265]
+layout_mode = 2
+text = "Attribution"
+horizontal_alignment = 2
+
+[node name="AttributionField" type="TextEdit" parent="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata" unique_id=1387812825]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
@@ -464,6 +489,7 @@ rounded = true
 
 [node name="NoSongSelectedContainer" type="CenterContainer" parent="VBoxContainer/RightSide/DataScrollContainer" unique_id=1312438725]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -565,6 +591,8 @@ dialog_text = "This process will take a few minutes and cannot be undone."
 [connection signal="text_changed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/GenreField" to="." method="_on_genre_field_text_changed"]
 [connection signal="text_changed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/SourceField" to="." method="_on_source_field_text_changed"]
 [connection signal="text_changed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/DescriptionField" to="." method="_on_description_field_text_changed"]
+[connection signal="text_changed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/LicenseField" to="." method="_on_license_field_text_changed"]
+[connection signal="text_changed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/AttributionField" to="." method="_on_attribution_field_text_changed"]
 [connection signal="pressed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/CoverArtContainer/CoverArtBrowseButton" to="." method="_on_cover_art_browse_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/SongMetadata/CoverArtContainer/CoverArtResetButton" to="." method="_on_cover_art_reset_button_pressed"]
 [connection signal="pressed" from="VBoxContainer/RightSide/DataScrollContainer/SongEditorContainer/FilesGrid/MidiFileBrowseButton" to="." method="_on_midi_file_browse_button_pressed"]

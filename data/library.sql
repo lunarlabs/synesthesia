@@ -1,6 +1,6 @@
 BEGIN TRANSACTION;
 
-PRAGMA user_version = 3;
+PRAGMA user_version = 4;
 
 DROP TABLE IF EXISTS "sources";
 CREATE TABLE "sources" (
@@ -56,6 +56,8 @@ CREATE TABLE "songs" (
     "source"            INTEGER,
     "song_pak"          INTEGER,
     "desc"              TEXT,
+    "license"           TEXT,
+    "attribution"       TEXT,
     "cover_art"         BLOB,
     "cover_art_width"   INTEGER CHECK("cover_art_width" BETWEEN 1 AND 16777216),
     "cover_art_height"  INTEGER CHECK("cover_art_height" BETWEEN 1 AND 16777216),
@@ -158,6 +160,8 @@ SELECT
     s."genre",
     ROUND(s."bpm") AS "bpm",
     s."desc",
+    s."license",
+    s."attribution",
     s."sort_key",
     s."inst_layout",
     s."files_ok",
@@ -192,6 +196,8 @@ SELECT
     s."genre",
     s."bpm",
     s."desc",
+    s."license",
+    s."attribution",
     s."preview_filename",
     s."cover_art",
     s."cover_art_fmt",
@@ -223,6 +229,8 @@ BEGIN
         "genre",
         "bpm",
         "desc",
+        "license",
+        "attribution",
         "preview_filename",
         "cover_art",
         "cover_art_fmt",
@@ -242,6 +250,8 @@ BEGIN
         NEW."genre",
         NEW."bpm",
         NEW."desc",
+        NEW."license",
+        NEW."attribution",
         NEW."preview_filename",
         NEW."cover_art",
         NEW."cover_art_fmt",
@@ -261,6 +271,8 @@ BEGIN
         genre = excluded.genre,
         bpm = excluded.bpm,
         desc = excluded.desc,
+        license = excluded.license,
+        attribution = excluded.attribution,
         preview_filename = excluded.preview_filename,
         cover_art = excluded.cover_art,
         cover_art_fmt = excluded.cover_art_fmt,

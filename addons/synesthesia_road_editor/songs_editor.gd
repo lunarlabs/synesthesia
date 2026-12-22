@@ -107,6 +107,8 @@ func _update_editor_fields() -> void:
 	%GenreField.text = current_song.genre
 	%SourceField.text = current_song.source
 	%DescriptionField.text = current_song.description
+	%LicenseField.text = current_song.license
+	%AttributionField.text = current_song.attribution
 	if current_song.cover_art:
 		%CoverArt.texture = current_song.cover_art
 		%CoverArt.show()
@@ -309,6 +311,16 @@ func _on_revert_button_pressed() -> void:
 	undo_redo.add_undo_method(self, "_set_dirty", dirty)
 	undo_redo.commit_action()
 
+func _record_song_text_change(action_name: String, property_name: StringName, field: TextEdit) -> void:
+	var old_value = current_song.get(property_name)
+	undo_redo.create_action(action_name)
+	undo_redo.add_do_property(current_song, property_name, field.text)
+	undo_redo.add_do_method(self, "_set_text_edit_text_if_different", field, field.text)
+	undo_redo.add_do_method(self, "_set_dirty", true)
+	undo_redo.add_undo_property(current_song, property_name, old_value)
+	undo_redo.add_undo_property(field, "text", old_value)
+	undo_redo.add_undo_method(self, "_set_dirty", dirty)
+	undo_redo.commit_action()
 
 func _on_title_field_text_changed() -> void:
 	var old_title = current_song.title
@@ -381,6 +393,28 @@ func _on_description_field_text_changed() -> void:
 	undo_redo.add_undo_method(self, "_set_dirty", dirty)
 	undo_redo.commit_action()
 
+func _on_attribution_field_text_changed() -> void:
+	var old_attribution = current_song.attribution
+	undo_redo.create_action("Change Attribution")
+	undo_redo.add_do_property(current_song, "attribution", %AttributionField.text)
+	undo_redo.add_do_method(self, "_set_text_edit_text_if_different", %AttributionField, %AttributionField.text)
+	undo_redo.add_do_method(self, "_set_dirty", true)
+	undo_redo.add_undo_property(current_song, "attribution", old_attribution)
+	undo_redo.add_undo_property(%AttributionField, "text", old_attribution)
+	undo_redo.add_undo_method(self, "_set_dirty", dirty)
+	undo_redo.commit_action()
+
+
+func _on_license_field_text_changed() -> void:
+	var old_license = current_song.license
+	undo_redo.create_action("Change License")
+	undo_redo.add_do_property(current_song, "license", %LicenseField.text)
+	undo_redo.add_do_method(self, "_set_text_edit_text_if_different", %LicenseField, %LicenseField.text)
+	undo_redo.add_do_method(self, "_set_dirty", true)
+	undo_redo.add_undo_property(current_song, "license", old_license)
+	undo_redo.add_undo_property(%LicenseField, "text", old_license)
+	undo_redo.add_undo_method(self, "_set_dirty", dirty)
+	undo_redo.commit_action()
 
 func _on_cover_art_browse_button_pressed() -> void:
 	%AlbumArtFileDialog.popup_centered()
@@ -729,3 +763,5 @@ func _on_album_art_file_dialog_file_selected(path: String) -> void:
 
 
 #endregion
+
+

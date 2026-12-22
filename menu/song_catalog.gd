@@ -440,6 +440,8 @@ func _extract_songdata_meta(song_data: SongData) -> Dictionary:
 		"genre": song_data.genre,
 		"bpm": song_data.bpm,
 		"desc": song_data.description,
+		"license": song_data.license,
+		"attribution": song_data.attribution,
 		"source_name": song_data.source,
 		"preview_filename": song_data.preview_audio.get_file(),
 		}

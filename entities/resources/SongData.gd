@@ -86,6 +86,18 @@ static var _s_err: Error = OK
 			description = value
 			emit_changed()
 
+@export var license: String:
+	set(value):
+		if  license != value:
+			license = value
+			emit_changed()
+
+@export_multiline var attribution: String:
+	set(value):
+		if  attribution != value:
+			attribution = value
+			emit_changed()
+
 @export_category("Tracks and Audio")
 
 ## Array of SongTrackData resources representing each track in the song
@@ -429,6 +441,8 @@ func make_zip(path: String) -> Error:
 		&"genre": genre,
 		&"source": source,
 		&"description": description,
+		&"license": license,
+		&"attribution": attribution,
 		&"scale_fudge_factor": scale_fudge_factor,
 		&"lead_in_measures": lead_in_measures,
 		&"playable_measures": playable_measures,
@@ -600,6 +614,8 @@ static func import_zip(path: String, destination_dir: String = DEFAULT_SONG_DIRE
 	song.genre = str(data.get("genre", "Unknown Genre"))
 	song.source = str(data.get("source", "Unknown Source"))
 	song.description = str(data.get("description", ""))
+	song.license = str(data.get("license", ""))
+	song.attribution = str(data.get("attribution", ""))
 	song.scale_fudge_factor = float(data.get("scale_fudge_factor", 1.0))
 	song.lead_in_measures = int(data.get("lead_in_measures", 4))
 	song.playable_measures = int(data.get("playable_measures", 100))
