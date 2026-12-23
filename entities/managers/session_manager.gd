@@ -192,6 +192,16 @@ func read_modifiers():
 		return
 	for key in config.get_section_keys("modifiers"):
 		_modifiers[key] = config.get_value("modifiers", key)
+
+func write_last_difficulty(difficulty: int):
+	config.set_value("session", "last_difficulty", difficulty)
+	save_config()
+
+func read_last_difficulty() -> int:
+	if not config.has_section_key("session", "last_difficulty"):
+		return 102 # TODO: Global difficulty enum, you dope!!
+	return config.get_value("session", "last_difficulty")
+
 #endregion
 
 #region Player Data
@@ -386,15 +396,7 @@ func get_song_best_record(midi_hash: String, difficulty: int) -> SongResult:
 		2:
 			result.clear_state = SongResult.ClearState.FAILED
 		3:
-			match SessionManager.player_db.query_result[0]["max_timing"]:
-				1:
-					result.clear_state = SongResult.ClearState.LOOSE_CLEAR
-				2:
-					result.clear_state = SongResult.ClearState.CLEAR
-				3:
-					result.clear_state = SongResult.ClearState.STRICT_CLEAR
-				_:
-					result.clear_state = SongResult.ClearState.NOT_PLAYED
+			result.clear_state = SongResult.ClearState.CLEAR
 		4:
 			result.clear_state = SongResult.ClearState.PERFECT_RUN
 		_:

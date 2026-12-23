@@ -1039,10 +1039,14 @@ expand_mode = 3
 
 [node name="ArtistLabel" type="Label" parent="TopBox/SongInfo" unique_id=2118599333]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(648, 50)
 layout_mode = 2
 text = "Artist Name"
 label_settings = SubResource("LabelSettings_hjgwb")
+vertical_alignment = 1
 text_overrun_behavior = 3
+resize_font_to_fit = true
+maximum_font_size = 28
 visible_characters = 0
 visible_characters_behavior = 1
 visible_ratio = 0.0

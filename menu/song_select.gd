@@ -116,7 +116,7 @@ func _ready():
 	# Because carousel's _current_difficulty mirrors selected_difficulty here, we can just let
 	# it handle the difficulty state. Nifty!
 	$Carousel.restore_state_from_session()
-	selected_difficulty = SessionManager.previous_select_options.get(&"difficulty", 102)
+	selected_difficulty = SessionManager.previous_select_options.get(&"difficulty", SessionManager.read_last_difficulty())
 	held_difficulty = selected_difficulty
 	_select_difficulty(selected_difficulty)
 	$Carousel.update_carousel()
@@ -444,6 +444,8 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 		"difficulty": selected_difficulty if difficulty == -1 else difficulty,
 	}
 	SessionManager.write_modifiers()
+	if difficulty == -1:
+		SessionManager.write_last_difficulty(selected_difficulty)
 
 	# TODO: call transition handler here so there's no loading lag
 	Transition.stop_menu_music()
