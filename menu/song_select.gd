@@ -240,6 +240,8 @@ func _on_difficulty_clicked(event: InputEvent, difficulty: int):
 		#if not %PlayButton.disabled:
 			#_on_play_pressed()
 func _unhandled_input(event: InputEvent):
+	if %Decide.visible:
+		return
 	if get_viewport().gui_get_focus_owner() in subscreen_buttons:
 		return
 	if event.is_action_pressed("ui_left"):
@@ -414,6 +416,11 @@ func _on_carousel_selection_changed(reference: Dictionary) -> void:
 				_stop_song_preview()
 
 func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> void:
+	# Save current session options so returning to song select restores state correctly
+	$Carousel.save_state_to_session()
+	SessionManager.write_modifiers()
+	if difficulty == -1:
+		SessionManager.write_last_difficulty(selected_difficulty)
 	var time_start = Time.get_ticks_usec()
 	var manager = SONG_MANAGER_SCENE.instantiate()
 	var time_end = Time.get_ticks_usec()
@@ -439,14 +446,6 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 	#manager.fast_track_reset = [12, 10, 8][reset_modifier_index]
 	#manager.autoblast = %AutoblastButton.button_pressed
 
-	# Save current session options so returning to song select restores state correctly
-	SessionManager.previous_select_options = {
-		"song_index": selected_song_index,
-		"difficulty": selected_difficulty if difficulty == -1 else difficulty,
-	}
-	SessionManager.write_modifiers()
-	if difficulty == -1:
-		SessionManager.write_last_difficulty(selected_difficulty)
 
 	# TODO: call transition handler here so there's no loading lag
 	Transition.stop_menu_music()

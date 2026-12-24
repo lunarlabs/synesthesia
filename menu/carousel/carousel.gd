@@ -208,10 +208,10 @@ func _on_entry_gui_input(event: InputEvent, index: int):
 			_current_item_index = _get_index_at_offset(index)
 			update_carousel()
 
-func _exit_tree() -> void:
-	_save_state_to_session()
+#func _exit_tree() -> void:
+#	_save_state_to_session()
 
-func _save_state_to_session() -> void:
+func save_state_to_session() -> void:
 	if _displayed_menu_structure.is_empty():
 		return
 	var current: Dictionary = _displayed_menu_structure[posmod(_current_item_index, _displayed_menu_structure.size())]
