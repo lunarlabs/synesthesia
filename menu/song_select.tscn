@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bwqk5wogs7fgg" path="res://menu/song_select.gd" id="1_etro7"]
 [ext_resource type="PackedScene" uid="uid://br0ofs7o2a64t" path="res://menu/difficultyPanel.tscn" id="1_w051a"]
 [ext_resource type="FontFile" uid="uid://c64x4gnaw1q22" path="res://assets/fonts/Science_Gothic/ScienceGothic-VariableFont_CTRS,slnt,wdth,wght.ttf" id="3_mbci5"]
+[ext_resource type="PackedScene" uid="uid://jpa6odmcybdx" path="res://menu/decide.tscn" id="3_tlsan"]
 [ext_resource type="Shader" uid="uid://b4tbx2xcdsxcy" path="res://menu/theme/SongSelectBG.gdshader" id="3_voan6"]
 [ext_resource type="Texture2D" uid="uid://c63m7nndko8cn" path="res://assets/textures/generic_song.svg" id="5_hjgwb"]
 [ext_resource type="LabelSettings" uid="uid://dbc78u04j01q8" path="res://menu/theme/SongTitleLabel.tres" id="5_mbci5"]
@@ -61,11 +62,11 @@ variation_opentype = {
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_mbci5"]
 blend_mode = 3
 
-[sub_resource type="Gradient" id="Gradient_vojec"]
+[sub_resource type="Gradient" id="Gradient_qoeqo"]
 colors = PackedColorArray(0, 0.52156866, 0.7607843, 1, 1, 1, 1, 1)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_hjgwb"]
-gradient = SubResource("Gradient_vojec")
+gradient = SubResource("Gradient_qoeqo")
 fill_from = Vector2(1, 0.8119658)
 fill_to = Vector2(1, 0.2863248)
 
@@ -783,6 +784,10 @@ grow_vertical = 2
 theme = ExtResource("1_0tx4y")
 script = ExtResource("1_etro7")
 metadata/_edit_horizontal_guides_ = [360.0]
+
+[node name="Decide" parent="." unique_id=1969746125 instance=ExtResource("3_tlsan")]
+unique_name_in_owner = true
+visible = false
 
 [node name="Background" type="ColorRect" parent="." unique_id=1882285385]
 material = SubResource("ShaderMaterial_hjgwb")

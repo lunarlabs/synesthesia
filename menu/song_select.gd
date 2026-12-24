@@ -419,7 +419,8 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 	var time_end = Time.get_ticks_usec()
 	print("instantiate: %d microseconds" % (time_end - time_start))
 	time_start = time_end
-	manager.catalog_entry = SongCatalog.get_song_info(song_folder)
+	var play_song_info := SongCatalog.get_song_info(song_folder)
+	manager.catalog_entry = play_song_info
 	time_end = Time.get_ticks_usec()
 	print("get_song_info: %d microseconds" % (time_end - time_start))
 	time_start = time_end
@@ -449,7 +450,15 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 
 	# TODO: call transition handler here so there's no loading lag
 	Transition.stop_menu_music()
+	if %PreviewPlayer.playing:
+		%PreviewPlayer.stop()
 	Transition.get_node("TransitionStinger").play()
+	var decide_ani: AnimationPlayer = %Decide.get_node("AnimationPlayer")
+	%Decide.get_node("%TitleLabel").text = play_song_info["title"]
+	%Decide.get_node("%SubtitleLabel").text = play_song_info["sub_title"] if play_song_info["sub_title"] else ""
+	%Decide.show()
+	decide_ani.play("Decide")
+	await decide_ani.animation_finished
 
 	# Load the song
 	time_start = Time.get_ticks_usec()

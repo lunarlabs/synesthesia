@@ -1,9 +1,309 @@
 [gd_scene format=3 uid="uid://jpa6odmcybdx"]
 
-[node name="Decide" type="Control" unique_id=1651866252]
-layout_mode = 3
+[ext_resource type="FontVariation" uid="uid://duwh7pck1j4u4" path="res://menu/theme/SG_conbold.tres" id="2_ibj8u"]
+[ext_resource type="Texture2D" uid="uid://bpp0bq0ye5d3k" path="res://assets/textures/placeholder.png" id="2_w3t7y"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_7movi"]
+line_spacing = -30.0
+font = ExtResource("2_ibj8u")
+font_size = 128
+outline_size = 10
+outline_color = Color(0, 0, 0, 1)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ga841"]
+blend_mode = 3
+
+[sub_resource type="Gradient" id="Gradient_vojec"]
+colors = PackedColorArray(0, 0.52156866, 0.7607843, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_x2jpa"]
+gradient = SubResource("Gradient_vojec")
+fill_from = Vector2(1, 0.8119658)
+fill_to = Vector2(1, 0.2863248)
+
+[sub_resource type="LabelSettings" id="LabelSettings_4jfnq"]
+font = ExtResource("2_ibj8u")
+font_size = 75
+outline_size = 10
+outline_color = Color(0, 0, 0, 1)
+
+[sub_resource type="ViewportTexture" id="ViewportTexture_jb5w6"]
+viewport_path = NodePath("TitleViewport")
+
+[sub_resource type="Animation" id="Animation_2q1y7"]
+resource_name = "Decide"
+length = 3.0000000000000004
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("TitleTexture:offset_transform_scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 3),
+"transitions": PackedFloat32Array(0.5, 0.5, 1),
+"update": 0,
+"values": [Vector2(10, 10), Vector2(0.8, 0.8), Vector2(1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TitleTexture2:offset_transform_scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(0.7422217, 1),
+"update": 0,
+"values": [Vector2(12, 12), Vector2(5, 5)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("TitleTexture2:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0.4), Color(1, 1, 1, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("ColorRect:color")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.26666668, 2, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 1)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Background:offset_transform_scale")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 2, 3),
+"transitions": PackedFloat32Array(0.5, 4.252985, 1),
+"update": 0,
+"values": [Vector2(1.5, 1.5), Vector2(1, 1), Vector2(4, 4)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Panel:custom_minimum_size")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(0.5, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(0, 450)]
+}
+
+[sub_resource type="Animation" id="Animation_46asq"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("TitleTexture:offset_transform_scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(5, 5)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("TitleTexture2:offset_transform_scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(12, 12)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("TitleTexture2:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0.6666667)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("ColorRect:color")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Background:offset_transform_scale")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1.5, 1.5)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Panel:custom_minimum_size")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_a20aw"]
+_data = {
+&"Decide": SubResource("Animation_2q1y7"),
+&"RESET": SubResource("Animation_46asq")
+}
+
+[node name="Decide" type="CanvasLayer" unique_id=1969746125]
+layer = 50
+
+[node name="Background" type="TextureRect" parent="." unique_id=1426952422]
+modulate = Color(0.10485517, 0.2484833, 0.44304726, 1)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_scale = Vector2(1.5, 1.5)
+texture = ExtResource("2_w3t7y")
+expand_mode = 5
+stretch_mode = 6
+
+[node name="Panel" type="Panel" parent="." unique_id=1412441548]
+anchors_preset = -1
+anchor_left = -0.02
+anchor_top = 0.45
+anchor_right = 1.02
+anchor_bottom = 0.45
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleViewport" type="SubViewport" parent="." unique_id=832882623]
+transparent_bg = true
+size = Vector2i(1200, 240)
+
+[node name="TitleLabel" type="Label" parent="TitleViewport" unique_id=731348175]
+unique_name_in_owner = true
+clip_children = 2
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 190.0
+grow_horizontal = 2
+text = "Song Name"
+label_settings = SubResource("LabelSettings_7movi")
+horizontal_alignment = 1
+vertical_alignment = 1
+max_lines_visible = 1
+visible_characters_behavior = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="TitleViewport/TitleLabel" unique_id=593276160]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="TitleViewport/TitleLabel/MarginContainer" unique_id=1355949715]
+material = SubResource("CanvasItemMaterial_ga841")
+layout_mode = 2
+texture = SubResource("GradientTexture2D_x2jpa")
+
+[node name="SubtitleLabel" type="Label" parent="TitleViewport" unique_id=1071415307]
+unique_name_in_owner = true
+clip_children = 2
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -75.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "(subtitle)"
+label_settings = SubResource("LabelSettings_4jfnq")
+horizontal_alignment = 1
+vertical_alignment = 1
+max_lines_visible = 1
+visible_characters_behavior = 1
+
+[node name="MarginContainer" type="MarginContainer" parent="TitleViewport/SubtitleLabel" unique_id=1171580196]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="TitleViewport/SubtitleLabel/MarginContainer" unique_id=1766179553]
+material = SubResource("CanvasItemMaterial_ga841")
+layout_mode = 2
+texture = SubResource("GradientTexture2D_x2jpa")
+
+[node name="TitleTexture2" type="TextureRect" parent="." unique_id=1167038118]
+modulate = Color(1, 1, 1, 0.6666667)
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.45
+anchor_right = 0.5
+anchor_bottom = 0.45
+grow_horizontal = 2
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_scale = Vector2(12, 12)
+texture = SubResource("ViewportTexture_jb5w6")
+
+[node name="TitleTexture" type="TextureRect" parent="." unique_id=422885993]
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.45
+anchor_right = 0.5
+anchor_bottom = 0.45
+grow_horizontal = 2
+grow_vertical = 2
+offset_transform_enabled = true
+offset_transform_scale = Vector2(5, 5)
+texture = SubResource("ViewportTexture_jb5w6")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=736865237]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1442347975]
+libraries/ = SubResource("AnimationLibrary_a20aw")
