@@ -580,7 +580,7 @@ func _switch_active_track(new_active_track: int, use_tween: bool = true):
 		camera_parent.position.x = new_x_pos
 
 
-func _find_best_track_for_autoblast() -> int:
+func _find_best_track_for_autoblast(include_active_track: bool = false) -> int:
 	# Find closest unactivated measure using track marker_measure
 	# Optimized single-pass comparison instead of multiple filter passes
 	var best_track = active_track
@@ -590,7 +590,7 @@ func _find_best_track_for_autoblast() -> int:
 	var curr_measure = %Conductor.current_measure
 	
 	for i in tracks.size():
-		if i == active_track:
+		if i == active_track and not include_active_track:
 			continue
 		
 		var first_measure = _track_marker_measures[i]
@@ -631,6 +631,7 @@ func _find_best_track_for_autoblast() -> int:
 			best_note_count = note_count
 			best_track_dist = track_distance
 	
+	print("best track is track %d" % best_track)
 	return best_track
 
 func _minimum_positive_integer_in_array(arr: Array[int]) -> int:
@@ -926,7 +927,7 @@ func _process_lead_in_measure(measure: int) -> void:
 				manager_node.load_screen.queue_free()
 			var tween = create_tween()
 			if manager_node.autoblast:
-				_switch_active_track(_select_initial_track_for_autoblast())
+				_switch_active_track(_find_best_track_for_autoblast(true))
 			tween.tween_property(instrument_container, "scale", Vector2.ONE, 0.2)
 			%TargetPfx.emitting = true
 			for tgt in _targets:
@@ -959,7 +960,7 @@ func _process_barrier_crossing() -> void:
 			change_track_volume(i, -6.0)
 		if manager_node.autoblast:
 			# Since there's activations after the barrier, we need to update the active track
-			var next_track = _find_best_track_for_autoblast()
+			var next_track = _find_best_track_for_autoblast(true)
 			if next_track != active_track:
 				print("Autoblast: Updating active track from %d to %d" % [active_track, next_track])
 				_switch_active_track(next_track)
