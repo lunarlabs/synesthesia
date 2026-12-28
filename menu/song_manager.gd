@@ -571,5 +571,5 @@ func _on_quit_pressed() -> void:
 		get_tree().change_scene_to_file("res://menu/song_select.tscn")
 
 func _on_lose_focus():
-	if not get_tree().paused:
+	if not get_tree().paused and can_pause:
 		_toggle_pause()

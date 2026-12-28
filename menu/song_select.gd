@@ -453,8 +453,11 @@ func _on_carousel_song_selected(song_folder: String, difficulty: int = -1) -> vo
 		%PreviewPlayer.stop()
 	Transition.get_node("TransitionStinger").play()
 	var decide_ani: AnimationPlayer = %Decide.get_node("AnimationPlayer")
-	%Decide.get_node("%TitleLabel").text = play_song_info["title"]
+	var title_label = %Decide.get_node("%TitleLabel") as Label
+	title_label.text = play_song_info["title"]
+	title_label.offset_top = -100 if play_song_info["sub_title"] else 0
 	%Decide.get_node("%SubtitleLabel").text = play_song_info["sub_title"] if play_song_info["sub_title"] else ""
+	%Decide.get_node("%ArtistLabel").text = play_song_info["artist"]
 	%Decide.show()
 	decide_ani.play("Decide")
 	await decide_ani.animation_finished
