@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://bpp0bq0ye5d3k" path="res://assets/textures/placeholder.png" id="2_w3t7y"]
 [ext_resource type="FontFile" uid="uid://c64x4gnaw1q22" path="res://assets/fonts/Science_Gothic/ScienceGothic-VariableFont_CTRS,slnt,wdth,wght.ttf" id="3_7movi"]
 
+[sub_resource type="ViewportTexture" id="ViewportTexture_jb5w6"]
+viewport_path = NodePath("TitleViewport")
+
 [sub_resource type="FontVariation" id="FontVariation_4jfnq"]
 base_font = ExtResource("3_7movi")
 variation_opentype = {
@@ -43,9 +46,6 @@ font_size = 75
 outline_size = 10
 outline_color = Color(0, 0, 0, 1)
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_jb5w6"]
-viewport_path = NodePath("TitleViewport")
-
 [sub_resource type="Animation" id="Animation_2q1y7"]
 resource_name = "Decide"
 length = 3.0000000000000004
@@ -57,7 +57,7 @@ tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.26666668, 3),
-"transitions": PackedFloat32Array(0.5, 0.5, 1),
+"transitions": PackedFloat32Array(0.5, 1, 1),
 "update": 0,
 "values": [Vector2(10, 10), Vector2(0.8, 0.8), Vector2(1, 1)]
 }
@@ -128,7 +128,7 @@ tracks/6/path = NodePath("Panel/ArtistLabel:modulate")
 tracks/6/interp = 1
 tracks/6/loop_wrap = true
 tracks/6/keys = {
-"times": PackedFloat32Array(0.06666667, 0.5),
+"times": PackedFloat32Array(0.06666667, 0.3),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
@@ -266,6 +266,23 @@ texture = ExtResource("2_w3t7y")
 expand_mode = 5
 stretch_mode = 6
 
+[node name="TitleTexture2" type="TextureRect" parent="." unique_id=1167038118]
+modulate = Color(1, 1, 1, 0.6666667)
+custom_minimum_size = Vector2(1200, 240)
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.45
+anchor_right = 0.5
+anchor_bottom = 0.45
+offset_left = -600.0
+offset_top = -170.0
+offset_right = 600.0
+offset_bottom = 70.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_transform_enabled = true
+texture = SubResource("ViewportTexture_jb5w6")
+
 [node name="Panel" type="PanelContainer" parent="." unique_id=1733805964]
 clip_children = 2
 custom_minimum_size = Vector2(0, 375)
@@ -360,20 +377,6 @@ grow_vertical = 2
 material = SubResource("CanvasItemMaterial_ga841")
 layout_mode = 2
 texture = SubResource("GradientTexture2D_x2jpa")
-
-[node name="TitleTexture2" type="TextureRect" parent="." unique_id=1167038118]
-modulate = Color(1, 1, 1, 0.6666667)
-custom_minimum_size = Vector2(1200, 240)
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 0.45
-anchor_right = 0.5
-anchor_bottom = 0.45
-offset_bottom = -100.0
-grow_horizontal = 2
-grow_vertical = 2
-offset_transform_enabled = true
-texture = SubResource("ViewportTexture_jb5w6")
 
 [node name="TitleTexture" type="TextureRect" parent="." unique_id=422885993]
 custom_minimum_size = Vector2(1200, 240)

@@ -30,11 +30,8 @@ shader_parameter/curve_frg_6 = SubResource("CurveTexture_meoiv")
 
 [node name="trackgeom" unique_id=281112438 instance=ExtResource("1_oblog")]
 
-[node name="Cube" parent="." index="0" unique_id=1302586262]
+[node name="Cube" parent="." index="0" unique_id=1707496522]
 unique_name_in_owner = true
 visible = false
-visibility_range_end = 200.0
-visibility_range_end_margin = 8.0
-visibility_range_fade_mode = 1
 surface_material_override/0 = SubResource("ShaderMaterial_y256c")
 surface_material_override/1 = SubResource("ShaderMaterial_k044i")
