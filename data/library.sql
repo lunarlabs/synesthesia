@@ -123,32 +123,110 @@ CREATE INDEX "idx_paks" ON "song_paks" ("sort_key");
 
 
 DROP VIEW IF EXISTS "v_song_select";
+
 CREATE VIEW "v_song_select" AS
+
+WITH difficulty_list AS (
+    SELECT
+        "song_folder",
+        group_concat(
+            "difficulty_offset"
+            ORDER BY "difficulty_offset" ASC
+        ) AS "available_difficulties"
+    FROM "difficulties"
+    GROUP BY "song_folder"
+),
+
+song_data AS (
+    SELECT
+        s."folder_id",
+        s."sort_key",
+        s."title",
+        nullif(s."sub_title", '') AS "sub_title",
+        s."artist",
+        s."genre",
+        ROUND(s."bpm") AS "bpm",
+        d."available_difficulties",
+        src."name" AS "source_name",
+        s."files_ok",
+        s."resource_hash",
+        s."midi_hash",
+        s."preview_filename",
+        coalesce(s."cover_art", p."default_cover_art") AS "cover_art",
+        coalesce(s."cover_art_fmt", p."default_cover_art_fmt") AS "cover_art_fmt",
+        coalesce(s."cover_art_height", p."default_cover_art_height") AS "cover_art_height",
+        coalesce(s."cover_art_width", p."default_cover_art_width") AS "cover_art_width",
+        coalesce(p."pak_name", 'No Pack') AS "pak_name",
+        p."sort_key" AS "pak_sort",
+
+        COALESCE(
+            NULLIF(TRIM(s."sort_key"), ''),
+            s."title"
+        ) AS "effective_sort_key"
+
+    FROM "songs" s
+    LEFT JOIN difficulty_list d
+        ON s."folder_id" = d."song_folder"
+    LEFT JOIN "sources" src
+        ON s."source" = src."source_id"
+    LEFT JOIN "song_paks" p
+        ON s."song_pak" = p."pak_id"
+),
+
+bucket_data AS (
+    SELECT
+        *,
+        UPPER(SUBSTR("effective_sort_key", 1, 1)) AS "ch"
+    FROM song_data
+)
+
 SELECT
-    s."folder_id",
-    s."sort_key",
-    s."title",
-    nullif(s."sub_title", '') AS "sub_title",
-    s."artist",
-    s."genre",
-    ROUND(s."bpm") AS "bpm",
-    group_concat(d."difficulty_offset" ORDER BY d."difficulty_offset" ASC) AS "available_difficulties",
-    src."name" AS "source_name",
-    s."files_ok",
-    s."resource_hash",
-    s."midi_hash",
-    s."preview_filename",
-    coalesce(s."cover_art", p."default_cover_art") AS "cover_art",
-    coalesce(s."cover_art_fmt", p."default_cover_art_fmt") AS "cover_art_fmt",
-    coalesce(s."cover_art_height", p."default_cover_art_height") AS "cover_art_height",
-    coalesce(s."cover_art_width", p."default_cover_art_width") AS "cover_art_width",
-    coalesce(p."pak_name", "No Pack") as "pak_name",
-    p."sort_key" AS "pak_sort"
-FROM "songs" s
-LEFT JOIN "difficulties" d ON s."folder_id" = d."song_folder"
-LEFT JOIN "sources" src ON s."source" = src."source_id"
-LEFT JOIN "song_paks" p ON s."song_pak" = p."pak_id"
-GROUP BY s."folder_id";
+    "folder_id",
+    "sort_key",
+    "title",
+    "sub_title",
+    "artist",
+    "genre",
+    "bpm",
+    "available_difficulties",
+    "source_name",
+    "files_ok",
+    "resource_hash",
+    "midi_hash",
+    "preview_filename",
+    "cover_art",
+    "cover_art_fmt",
+    "cover_art_height",
+    "cover_art_width",
+    "pak_name",
+    "pak_sort",
+
+    CASE
+        WHEN "ch" BETWEEN 'A' AND 'D' THEN 'ABCD'
+        WHEN "ch" BETWEEN 'E' AND 'H' THEN 'EFGH'
+        WHEN "ch" BETWEEN 'I' AND 'L' THEN 'IJKL'
+        WHEN "ch" BETWEEN 'M' AND 'P' THEN 'MNOP'
+        WHEN "ch" BETWEEN 'Q' AND 'T' THEN 'QRST'
+        WHEN "ch" BETWEEN 'U' AND 'Z' THEN 'UVWXYZ'
+        ELSE '0-9 / Other'
+    END AS "title_bucket",
+
+    CASE
+        WHEN "ch" BETWEEN 'A' AND 'D' THEN 1
+        WHEN "ch" BETWEEN 'E' AND 'H' THEN 2
+        WHEN "ch" BETWEEN 'I' AND 'L' THEN 3
+        WHEN "ch" BETWEEN 'M' AND 'P' THEN 4
+        WHEN "ch" BETWEEN 'Q' AND 'T' THEN 5
+        WHEN "ch" BETWEEN 'U' AND 'Z' THEN 6
+        ELSE 7
+    END AS "title_bucket_sort"
+
+FROM bucket_data
+
+ORDER BY
+    "title_bucket_sort" ASC,
+    "effective_sort_key" COLLATE NOCASE ASC,
+    "title" COLLATE NOCASE ASC;
 
 DROP VIEW IF EXISTS "v_full_library";
 CREATE VIEW "v_full_library" AS

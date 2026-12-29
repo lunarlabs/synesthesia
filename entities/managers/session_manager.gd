@@ -78,6 +78,7 @@ func _prepare_library_db():
 				print("Library database initialized OK.")
 			else:
 				printerr("Problem initializing library database!")
+			printerr(_library_db.error_message)
 		elif _library_db.query_result[0]["user_version"] == LIBRARY_DB_VERSION:
 			print("Library database is up to date.")
 		else:
