@@ -296,6 +296,8 @@ func start_song():
 	playhead.position.z = - length_per_beat * %Conductor.current_beat
 	manager_node.can_pause = true
 	var _intro_anim_call := Callable(%HUDAnimations, "play").bind("BuildIn")
+	if manager_node.load_screen:
+		manager_node.load_screen.get_node("NowLoadingLabel").hide()
 	var fade_tween = create_tween()
 	fade_tween.tween_property(%FadeOut, "modulate", Color(1, 1, 1, 0),
 	 (seconds_per_beat * BEATS_PER_MEASURE) * 1.5).set_trans(Tween.TRANS_QUAD) \

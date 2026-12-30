@@ -18,6 +18,58 @@ font_size = 28
 outline_size = 5
 outline_color = Color(0, 0, 0, 1)
 
+[sub_resource type="FontVariation" id="FontVariation_sx2hd"]
+variation_opentype = {
+1129599571: 0,
+1936486004: -10,
+2003072104: 125,
+2003265652: 400
+}
+opentype_features = {
+1936548720: 1
+}
+
+[sub_resource type="LabelSettings" id="LabelSettings_qblm2"]
+font = SubResource("FontVariation_sx2hd")
+font_size = 32
+
+[sub_resource type="Animation" id="Animation_mbwvg"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_yfifq"]
+resource_name = "loading"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5, 1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_i0f0l"]
+_data = {
+&"RESET": SubResource("Animation_mbwvg"),
+&"loading": SubResource("Animation_yfifq")
+}
+
 [node name="LoadScreen" type="ColorRect" unique_id=1331737818]
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,3 +107,22 @@ layout_mode = 2
 text = "Artist Name"
 label_settings = SubResource("LabelSettings_yfifq")
 autowrap_mode = 3
+
+[node name="NowLoadingLabel" type="Label" parent="." unique_id=1658393576]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.95
+anchor_top = 0.85
+anchor_right = 0.95
+anchor_bottom = 0.85
+grow_horizontal = 0
+grow_vertical = 0
+text = "HUD_NOWLOADING"
+label_settings = SubResource("LabelSettings_qblm2")
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="NowLoadingLabel" unique_id=1745842903]
+libraries/ = SubResource("AnimationLibrary_i0f0l")
+autoplay = &"loading"

@@ -92,6 +92,24 @@ static var QUERY_DIFFICULTY = """SELECT
 	cover_art_fmt
 FROM v_full_library"""
 
+static var QUERY_MENU_SONGS = """SELECT
+	folder_id,
+	title,
+	sub_title,
+	genre,
+	bpm,
+	source_name,
+	title_bucket
+FROM v_song_select
+WHERE files_ok = 1
+ORDER BY sort_key ASC;"""
+
+static var QUERY_DIFF_CACHE = """SELECT
+	song_folder,
+	difficulty_offset,
+	ROUND(difficulty_rating, 1) AS difficulty_rating
+FROM difficulties;"""
+
 # Upsert (not INSERT OR REPLACE) so pak_id stays stable and songs keep their link.
 static var QUERY_UPSERT_PAK = """INSERT INTO song_paks (
 	pak_filename, pak_name, pak_version,
@@ -806,226 +824,153 @@ func get_cover_art(folder_id: String) -> ImageTexture:
 func make_menu_structure():
 	_menu_structure.clear()
 	var db = SessionManager.library_db
-	# Pre-fetch all difficulty ratings into a local cache to avoid
-	# one SQL query per song per difficulty tier during menu construction.
+
+	# folder_id -> {offset: rating}
 	var diff_cache: Dictionary = {}
-	if db.query("SELECT song_folder, difficulty_offset, difficulty_rating FROM difficulties"):
+	if db.query(QUERY_DIFF_CACHE):
 		for row in db.query_result:
 			var fid: String = row["song_folder"]
 			if not diff_cache.has(fid):
 				diff_cache[fid] = {}
-			diff_cache[fid][row["difficulty_offset"]] = row["difficulty_rating"]
-	# first determine bucket ranges
-	var success = db.query("SELECT MIN(bpm), MAX(bpm) FROM songs")
-	var result = db.query_result
-	var result_is_empty = result.size() == 0
-	var min_bpm = result[0]["MIN(bpm)"] if not result_is_empty else null
-	var max_bpm = result[0]["MAX(bpm)"] if not result_is_empty else null
-	if result_is_empty or not success or min_bpm == null or max_bpm == null:
+			diff_cache[fid][row["difficulty_offset"]] = float(row["difficulty_rating"])
+
+	if not db.query(QUERY_MENU_SONGS):
+		printerr("QUERY_MENU_SONGS failed: %s" % db.error_message)
 		return
-	var min_bucket = int(floor(min_bpm / float(BPM_BUCKET_SIZE)))
-	var max_bucket = int(ceil(max_bpm / float(BPM_BUCKET_SIZE))) + 1
-	var num_buckets = max_bucket - min_bucket
-	var buckets = []
-	for i in range(num_buckets):
-		var bucket_min = (min_bucket + i) * BPM_BUCKET_SIZE
-		var bucket_max = bucket_min + BPM_BUCKET_SIZE
-		buckets.append({
-			"min": bucket_min,
-			"max": bucket_max
-		})
+	if  db.query_result.is_empty():
+		printerr("make_menu_structure: no songs with files_ok = 1 found.")
+
+	var playable_songs: Array[Dictionary] = []
+	for row in db.query_result:
+		var diffs: Dictionary = _get_song_difficulties(row["folder_id"], diff_cache)
+		if not diffs.is_empty():
+			playable_songs.append({
+				"row": row,
+				"entry": _make_song_entry(row, diffs),
+				"difficulties": diffs,
+			})
+
+	if playable_songs.is_empty():
+		return
 	
-	success = db.query("SELECT MAX(difficulty_rating) FROM difficulties")
-	result = db.query_result
-	result_is_empty = result.size() == 0
-	var max_difficulty_rating = result[0]["MAX(difficulty_rating)"] if not result_is_empty else null
-	if result_is_empty or not success or max_difficulty_rating == null:
-		return
-	var difficulty_ceil = int(ceil(max_difficulty_rating))
+	_menu_structure.append(_build_all_songs_submenu(playable_songs))
+#	_menu_structure.append(_build_grouped_submenu("By Title", playable_songs, func(s): return s.row["title_bucket"]))
+	_menu_structure.append(_build_grouped_submenu("Sources", playable_songs, func(s): return s.row["source_name"]))
+	_menu_structure.append(_build_grouped_submenu("Genre", playable_songs, func(s): return s.row["genre"]))
+	_menu_structure.append(_build_bpm_submenu(playable_songs))
+	_menu_structure.append(_build_difficulty_submenu(playable_songs))
 
-	success = db.query("SELECT * FROM sources ORDER BY name ASC")
-	result = db.query_result
-	result_is_empty = result.size() == 0
-	if result_is_empty or not success:
-		return
-	var sources = result
-	
-	var title_menu_entry = {
-		&"name": "All Songs",
-		&"type": &"submenu",
-		&"children": []
-	}
+# --- Submenu builders ---
 
-	success = db.query("%s WHERE files_ok = 1 %s;" % [QUERY_BASE, ORDER_DEFAULT])
-	result = db.query_result
-	result_is_empty = result.size() == 0
-	if not result_is_empty and success:
-		for i in result.size():
-			var info = result[i]
-			var entry = {
-				&"name": info.title,
-				&"sub_title": info.sub_title,
-				&"folder_id": info.folder_id,
-				&"type": &"song_all_difficulties",
-				&"difficulties": {}
-			}
-			for difficulty_offset in DIFFICULTY_LEVELS:
-				var rating: float = diff_cache.get(info.folder_id, {}).get(difficulty_offset, 0.0)
-				if rating > 0.0:
-					entry[&"difficulties"][difficulty_offset] = rating
+func _build_all_songs_submenu(songs: Array[Dictionary]) -> Dictionary:
+	var children: Array = []
+	for s in songs:
+		children.append(s.entry)
+	return _make_submenu("All Songs", children)
 
-			if not entry.difficulties.is_empty():
-				title_menu_entry.children.append(entry)
-	_menu_structure.append(title_menu_entry)
-
-	var source_menu_entry = {
-		&"name": "Sources",
-		&"type": &"submenu",
-		&"children": []
-	}
-
-	for i in sources.size():
-		var source = sources[i]
-		var entry = {
-			&"name": source.name,
-			&"type": &"category",
-			&"open": false,
-			&"children": []
-		}
-		success = db.query_with_bindings("%s WHERE files_ok = 1 AND %s %s;" % [QUERY_BASE, FILTER_SOURCE, ORDER_DEFAULT], [source.name])
-		result = db.query_result
-		result_is_empty = result.size() == 0
-		if result_is_empty or not success:
-			push_warning("Failed to query songs for source: %s" % source.name)
+func _build_grouped_submenu(submenu_name: String, songs: Array[Dictionary], key_fn: Callable) -> Dictionary:
+	# group_name -> Array[Dictionary]
+	var groups: Dictionary = {}
+	for s in songs:
+		var key = key_fn.call(s)
+		if not key or str(key).is_empty():
 			continue
-		for j in result.size():
-			var info = result[j]
-			var song_entry = {
-				&"name": info.title,
-				&"sub_title": info.sub_title,
-				&"folder_id": info.folder_id,
-				&"type": &"song_all_difficulties",
-				&"difficulties": {}
-			}
-			for difficulty_offset in DIFFICULTY_LEVELS:
-				var rating: float = diff_cache.get(info.folder_id, {}).get(difficulty_offset, 0.0)
-				if rating > 0.0:
-					song_entry[&"difficulties"][difficulty_offset] = rating
-			if not song_entry.difficulties.is_empty():
-				entry.children.append(song_entry)
-		source_menu_entry.children.append(entry)
-	_menu_structure.append(source_menu_entry)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(s.entry)
 
-	var genre_menu_entry = {
-		&"name": "Genre",
+	var sorted_keys := groups.keys()
+	sorted_keys.sort_custom(func(a,b): return str(a).naturalnocasecmp_to(str(b)) < 0)
+
+	var categories: Array = []
+	for key in sorted_keys:
+		categories.append(_make_category(str(key), groups[key]))
+	return _make_submenu(submenu_name, categories)
+
+func _build_bpm_submenu(songs: Array[Dictionary]) -> Dictionary:
+	var sorted_by_bpm := songs.duplicate()
+	sorted_by_bpm.sort_custom(func(a, b): return a.row["bpm"] < b.row["bpm"])
+
+	var buckets: Dictionary = {} # bucket_min (int) -> Array[Dictionary]
+	for s in sorted_by_bpm:
+		var bucket_min: int = int(floor(float(s.row["bpm"]) / float(BPM_BUCKET_SIZE))) * BPM_BUCKET_SIZE
+		if not buckets.has(bucket_min):
+			buckets[bucket_min] = []
+		buckets[bucket_min].append(s.entry)
+
+	var sorted_mins := buckets.keys()
+	sorted_mins.sort()
+
+	var categories: Array = []
+	for bucket_min in sorted_mins:
+		var label := "%d-%d bpm" % [bucket_min, bucket_min + BPM_BUCKET_SIZE]
+		categories.append(_make_category(label, buckets[bucket_min]))
+	return _make_submenu("BPM", categories)
+
+
+func _build_difficulty_submenu(songs: Array[Dictionary]) -> Dictionary:
+	var buckets: Dictionary = {} # level (int) -> Array[Dictionary]
+	for s in songs:
+		for offset in s.difficulties:
+			var rating: float = s.difficulties[offset]
+			var level := int(floor(rating))
+			if not buckets.has(level):
+				buckets[level] = []
+			buckets[level].append(_make_single_diff_entry(s.row, offset, rating))
+
+	var sorted_levels := buckets.keys()
+	sorted_levels.sort()
+
+	var categories: Array = []
+	for level in sorted_levels:
+		var entries: Array = buckets[level]
+		entries.sort_custom(func(a, b): return a[&"difficulty_rating"] < b[&"difficulty_rating"])
+		categories.append(_make_category("Level %d" % level, entries))
+	return _make_submenu("Difficulty", categories)
+
+# --- Entry Dictionary Factories ---
+
+func _get_song_difficulties(folder_id: String, diff_cache: Dictionary) -> Dictionary:
+	var result := {}
+	var song_diffs: Dictionary = diff_cache.get(folder_id, {})
+	for offset in DIFFICULTY_LEVELS:
+		var rating: float = song_diffs.get(offset, 0.0)
+		if rating > 0.0:
+			result[offset] = rating
+	return result
+
+func _make_submenu(menu_name: String, children: Array) -> Dictionary:
+	return {
+		&"name": menu_name,
 		&"type": &"submenu",
-		&"children": []
+		&"children": children,
 	}
 
-	success = db.query("SELECT DISTINCT genre FROM songs ORDER BY genre ASC")
-	result = db.query_result
-	result_is_empty = result.size() == 0
-	if not result_is_empty and success:
-		for i in result.size():
-			var genre_name = result[i]["genre"]
-			var entry = {
-				&"name": genre_name,
-				&"type": &"category",
-				&"open": false,
-				&"children": []
-			}
-			success = db.query_with_bindings("%s WHERE files_ok = 1 AND %s %s;" % [QUERY_BASE, FILTER_GENRE, ORDER_DEFAULT], [genre_name])
-			var genre_results = db.query_result
-			if not genre_results.is_empty() and success:
-				for j in genre_results.size():
-					var info = genre_results[j]
-					var song_entry = {
-						&"name": info.title,
-						&"sub_title": info.sub_title,
-						&"folder_id": info.folder_id,
-						&"type": &"song_all_difficulties",
-						&"difficulties": {}
-					}
-					for difficulty_offset in DIFFICULTY_LEVELS:
-						var rating: float = diff_cache.get(info.folder_id, {}).get(difficulty_offset, 0.0)
-						if rating > 0.0:
-							song_entry[&"difficulties"][difficulty_offset] = rating
-					if not song_entry.difficulties.is_empty():
-						entry.children.append(song_entry)
-			if not entry.children.is_empty():
-				genre_menu_entry.children.append(entry)
-	_menu_structure.append(genre_menu_entry)
-
-	var bpm_menu_entry = {
-		&"name": "BPM",
-		&"type": &"submenu",
-		&"children": []
+func _make_category(cat_name: String, children: Array) -> Dictionary:
+	return {
+		&"name": cat_name,
+		&"type": &"category",
+		&"open": false,
+		&"children": children,
 	}
 
-	for i in buckets.size():
-		var bucket = buckets[i]
-		var entry = {
-			&"name": "%d-%d bpm" % [bucket.min, bucket.max],
-			&"type": &"category",
-			&"open": false,
-			&"children": []
+func _make_song_entry(row: Dictionary, difficulties: Dictionary) -> Dictionary:
+	return {
+		&"name": row["title"],
+		&"sub_title": row["sub_title"],
+		&"folder_id": row["folder_id"],
+		&"type": &"song_all_difficulties",
+		&"difficulties": difficulties,
+	}
+
+func _make_single_diff_entry(row: Dictionary, offset: int, rating: float) -> Dictionary:
+	return {
+		&"name": row["title"],
+		&"sub_title": row["sub_title"],
+		&"difficulty_offset": offset,
+		&"difficulty_rating": rating,
+		&"folder_id": row["folder_id"],
+		&"type": &"song_single_difficulty",
 		}
-		success = db.query_with_bindings("%s WHERE files_ok = 1 AND %s %s;" % [QUERY_BASE, FILTER_BETWEEN_BPM, ORDER_BPM], [bucket.min, bucket.max])
-		result = db.query_result
-		result_is_empty = result.size() == 0
-		if result_is_empty or not success:
-			push_warning("Failed to query songs for BPM range: %d-%d" % [bucket.min, bucket.max])
-			continue
-		for j in result.size():
-			var info = result[j]
-			var song_entry = {
-				&"name": info.title,
-				&"sub_title": info.sub_title,
-				&"folder_id": info.folder_id,
-				&"type": &"song_all_difficulties",
-				&"difficulties": {}
-			}
-			for difficulty_offset in DIFFICULTY_LEVELS:
-				var rating: float = diff_cache.get(info.folder_id, {}).get(difficulty_offset, 0.0)
-				if rating > 0.0:
-					song_entry[&"difficulties"][difficulty_offset] = rating
-			if not song_entry.difficulties.is_empty():
-				entry.children.append(song_entry)
-		bpm_menu_entry.children.append(entry)
-	_menu_structure.append(bpm_menu_entry)
-
-	var difficulty_menu_entry = {
-		&"name": "Difficulty",
-		&"type": &"submenu",
-		&"children": []
-	}
-
-	for i in range(0, difficulty_ceil + 1):
-		var entry = {
-			&"name": "Level %d" % i,
-			&"type": &"category",
-			&"open": false,
-			&"children": []
-		}
-		success = db.query_with_bindings("%s WHERE files_ok = 1 AND %s %s;" % [QUERY_DIFFICULTY, FILTER_BETWEEN_RATING, ORDER_DIFF_RATING], [i, i + 1])
-		result = db.query_result
-		result_is_empty = result.size() == 0
-		if result_is_empty or not success:
-			push_warning("Failed to query songs for difficulty: %d" % i)
-			continue
-		for j in result.size():
-			var info = result[j]
-			var song_entry = {
-				&"name": info.title,
-				&"sub_title": info.sub_title,
-				&"difficulty_offset": info.difficulty_offset,
-				&"difficulty_rating": info.difficulty_rating,
-				&"folder_id": info.folder_id,
-				&"type": &"song_single_difficulty",
-			}
-			entry.children.append(song_entry)
-		difficulty_menu_entry.children.append(entry)
-	_menu_structure.append(difficulty_menu_entry)
-
 
 #endregion
