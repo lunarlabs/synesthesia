@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cq2j1hoe3pbb1"]
 
 [ext_resource type="Script" uid="uid://wlspwp1axahj" path="res://menu/song_audit.gd" id="1_wnduy"]
+[ext_resource type="LabelSettings" uid="uid://dv77xww5lwkf4" path="res://menu/carousel/title.tres" id="2_pm03y"]
 [ext_resource type="Script" uid="uid://coa7u003kgarl" path="res://menu/difficulty_graph.gd" id="2_ui28l"]
 
 [sub_resource type="FontVariation" id="FontVariation_voan6"]
@@ -89,11 +90,22 @@ text = "MENU_EXIT_TO_SONG_SELECT"
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="SongDataLabel" type="Label" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1301885075]
-custom_minimum_size = Vector2(0, 90)
+[node name="SongTitleLabel" type="Label" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1301885075]
+unique_name_in_owner = true
 layout_mode = 2
 text = "No song selected"
+label_settings = ExtResource("2_pm03y")
 vertical_alignment = 1
+
+[node name="SongArtistLabel" type="Label" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1369584042]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="SongDataLabel" type="Label" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=30985274]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
 
 [node name="HSeparator" type="HSeparator" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=443104762]
 layout_mode = 2
@@ -102,6 +114,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="BeginnerButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=782265072]
+unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 toggle_mode = true
@@ -109,6 +122,7 @@ button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_96"
 
 [node name="BasicButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=1110205308]
+unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 toggle_mode = true
@@ -116,6 +130,7 @@ button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_102"
 
 [node name="AdvancedButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=398534517]
+unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 toggle_mode = true
@@ -123,16 +138,22 @@ button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_108"
 
 [node name="ExpertButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/DifficultySelect" unique_id=1999861907]
+unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 toggle_mode = true
 button_group = SubResource("ButtonGroup_3xd07")
 text = "DIFF_114"
 
+[node name="HSeparator2" type="HSeparator" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1406228203]
+layout_mode = 2
+
 [node name="InstrumentSelect" type="HBoxContainer" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1654085489]
+unique_name_in_owner = true
 layout_mode = 2
 
 [node name="AllTracksButton" type="Button" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide/InstrumentSelect" unique_id=1738937563]
+unique_name_in_owner = true
 layout_mode = 2
 disabled = true
 toggle_mode = true
@@ -140,9 +161,15 @@ button_group = SubResource("ButtonGroup_5caty")
 text = "MENU_OVERALL_INST"
 
 [node name="Graph" type="Control" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=1358772875]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 250)
 layout_mode = 2
+size_flags_vertical = 3
 script = ExtResource("2_ui28l")
 
+[node name="HSeparator3" type="HSeparator" parent="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/RightSide" unique_id=831926538]
+layout_mode = 2
+
 [connection signal="id_pressed" from="CanvasLayer/PanelContainer/VBoxContainer/MenuBar/CatalogMenu" to="." method="_on_catalog_menu_id_pressed"]
+[connection signal="item_selected" from="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/LeftSide/SongTree" to="." method="_on_song_tree_item_selected"]
 [connection signal="pressed" from="CanvasLayer/PanelContainer/VBoxContainer/HBoxContainer/LeftSide/BackButton" to="." method="_on_back_button_pressed"]

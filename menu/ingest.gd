@@ -11,7 +11,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await SongCatalog.scan_for_songs(!library_file_exists)
 	SongCatalog.make_menu_structure()
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(2.0).timeout
 	SessionManager.read_modifiers()
 	SessionManager.modifiers["autoblast"] = false
 	Transition.start_transition_in()

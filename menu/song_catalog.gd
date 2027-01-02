@@ -53,6 +53,13 @@ static var MEAN_MAX_BLEND_LAMBDA = 0.25 # Blend factor for mean vs max difficult
 var catalog_loading_scene: PackedScene = preload("res://menu/CatalogLoading.tscn")
 
 #region Query Constants
+static var QUERY_DIFFICULTY_DETAILED = """SELECT 
+	folder_id,
+	inst_layout,
+	difficulty_offset,
+	details_json 
+FROM v_full_library"""
+
 static var QUERY_BASE = """SELECT
 	folder_id, 
 	title, 
@@ -63,6 +70,7 @@ static var QUERY_BASE = """SELECT
 	available_difficulties, 
 	source_name, 
 	files_ok, 
+	inst_layout,
 	resource_hash,
 	midi_hash,
 	preview_filename,
@@ -181,20 +189,20 @@ class DetailedDifficultyInfo:
 ## A standalone song uses its bare folder name ("MySong"); a song that belongs
 ## to a pack uses "<pack folder>/<song folder>" ("MyPak/MySong"), so two packs
 ## can each contain a song with the same name.
-static func make_folder_id(song_folder: String, pak_folder: String = "") -> String:
+func make_folder_id(song_folder: String, pak_folder: String = "") -> String:
 	return pak_folder.path_join(song_folder) if not pak_folder.is_empty() else song_folder
 
 ## Returns the pack folder name for a folder ID, or "" for a standalone song.
-static func get_pak_folder(folder_id: String) -> String:
+func get_pak_folder(folder_id: String) -> String:
 	return folder_id.get_base_dir()
 
-static func get_song_folder_path(folder_id: String) -> String:
+func get_song_folder_path(folder_id: String) -> String:
 	# Standalone: user://song/<song>   Pack: user://song_paks/<pack>/<song>
 	if get_pak_folder(folder_id).is_empty():
 		return SONG_DIRECTORY_PATH.path_join(folder_id)
 	return PAK_DIRECTORY_PATH.path_join(folder_id)
 
-static func get_song_file_path(folder_id: String) -> String:
+func get_song_file_path(folder_id: String) -> String:
 	var filename = "%s.tres" % folder_id.get_file()
 	return get_song_folder_path(folder_id).path_join(filename)
 
@@ -766,6 +774,15 @@ func get_song_info(folder_id: String) -> Dictionary:
 		return {}
 	return result[0]
 
+func get_detailed_difficulty_info(folder_id: String) -> Array:
+	var db = SessionManager.library_db
+	var success = db.query_with_bindings("%s WHERE %s;" % [QUERY_DIFFICULTY_DETAILED, FILTER_FOLDER], [folder_id])
+	var result = db.query_result
+	var result_is_empty = result.size() == 0
+	if result_is_empty or not success:
+		return []
+	return result
+	
 func get_song_preview(folder_id: String) -> AudioStream:
 	var db = SessionManager.library_db
 	var success = db.query_with_bindings("%s WHERE %s;" % [QUERY_PREVIEW_FILE, FILTER_FOLDER], [folder_id])
